@@ -56,10 +56,12 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment is execution of milestone 1 under plan 001. Environment
-  setup, input preparation, setup checks, and creating the raw-data destination
-  are authorized, including preparing a pending-input checkpoint before the user
-  downloads the data. Later milestones and model training are not assigned.
+- The present assignment is to commit/push the milestone-2 plan on
+  `codex/refactor/dev`, open and merge its PR into `codex/refactor/integrate`, then
+  implement and verify milestone 2 under plan 002, apply `lab-review`, perform
+  one improvement round, and commit/push the result on `codex/refactor/dev`.
+  Necessary local dependencies and data artifacts for that
+  package are authorized. Model training and later milestones are not assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -74,7 +76,7 @@ of whether adjacent cells can be separated adequately.
   target is missed; an unresolved shortfall may be accepted as a limitation.
 - **Deferred to milestone 3:** measure throughput and memory with a short real-data
   calibration before selecting an epoch budget. No training-speed calibration or
-  model training is authorized by the current milestone-1 assignment.
+  model training is authorized by the current milestone-2 assignment.
 - **Confirmed data provisioning:** readers download the original files manually
   from the official Kaggle competition page using their own accounts. The user
   supplied the complete unpacked directory tree under `data/raw/sartorius/` and
@@ -84,18 +86,43 @@ of whether adjacent cells can be separated adequately.
   Originals were verified in place. ZIP compatibility remains available but was
   not needed; no prepared-input copy was created. No automatic downloader or
   API credentials are required.
-- **Still unset:** aggregate training resource budget; concrete split/grouping
-  strategy and reference method; exact
-  instance-separation method; a concrete allowance for any repeatability fixing.
-  Resolve these in the relevant future bounded assignment rather than expanding
-  the present milestone-1 assignment.
+- **Confirmed for milestone 2:** target held-out samples or image fields within
+  the available acquisition conditions, rather than a new-vessel/acquisition-series
+  generalization claim. Group related observations using a justified rule.
+  The ground-truth viewer must provide interactive image selection and an opacity
+  slider in the notebook.
+- **Confirmed evaluation protocol:** reserve a fixed test set using the exact
+  full `sample_id` as the grouping key. Its complement is the development pool.
+  Prepare one grouped train/validation holdout for a simple development baseline
+  and additionally three-fold grouped CV on that same pool. Test membership stays
+  identical throughout; each development group is validation once in CV. The
+  internal held-out baseline subset is validation, including when the splitting
+  operation is described as a "train-test split".
+- **Confirmed final-model procedure:** use development results to select and
+  freeze a recipe, then train a new final model from scratch on the entire
+  development pool. Do not select the best individual fold checkpoint. Freeze
+  the epoch/step budget before final training; there is no separate validation
+  subset or test-based early stopping in the full-development fit. Evaluate the
+  frozen final model on the fixed test set and independently repeat the final
+  training under the existing reproducibility contract.
+- **Open in milestone-2 planning:** exact test and baseline-validation sizes,
+  split seeds, and the concrete splitting algorithm/balance tolerances.
+  Approximately 70/15/15 remains a proposal. Plan 002 prepares saved assignments
+  for the baseline, three CV folds, and full-development final context in one
+  small common format. Split implementation is assigned after the plan PR is
+  merged; model training remains unassigned.
+- **Still deferred:** aggregate training resource budget and reference method;
+  exact instance-separation method; a concrete allowance for repeatability fixing.
+  Resolve these in their relevant future bounded assignments.
 
 ## Agreed milestones
 
 The user accepted all six milestones below. The roadmap does not authorize
 execution. Milestone 1 is detailed in
-[plan 001](plans/001-environment-and-data.md); later milestones remain coarse
-until selected for package planning or execution.
+[plan 001](plans/001-environment-and-data.md), and milestone 2 is planned in
+[plan 002](plans/002-inventory-splits-and-ground-truth.md), with the evaluation
+protocol selected and exact split proportions still open. Milestones 3–6 remain
+coarse until selected for planning or execution.
 
 1. **Environment and original data available.** Complete the existing uv setup
    with the dependencies actually needed, verify Python/PyTorch/backend
@@ -108,10 +135,13 @@ until selected for package planning or execution.
    correspondence and instance decoding, inspect cell-type and acquisition-group
    coverage, and persist a justified split before deriving crops. Provide Python
    visualization functions called from a notebook: original image plus adjustable
-   transparent ground-truth overlays, with individual instances distinguishable.
+   transparent ground-truth overlays, with individual instances distinguishable,
+   interactive image selection, and an opacity slider.
    Completion evidence: input findings, saved split assignments, leakage checks,
    and representative correctly aligned overlays. This is focused validation,
-   not a restart of the capstone's broad EDA.
+   not a restart of the capstone's broad EDA. Save the grouped development
+   holdout, three CV folds, and full-development final-training assignment with
+   one shared fixed test membership. This milestone does not train models.
 3. **Minimal PyTorch U-Net training infrastructure.** Implement the from-scratch
    model, data loading, seeded training/validation, checkpoint save/load, and
    local MLflow logging. Completion evidence: a short real-data training run,
@@ -124,13 +154,18 @@ until selected for package planning or execution.
    one short end-to-end real-data run from inputs to saved instance masks, scores,
    and MLflow artifacts; focused metric/annotation checks and validation-only
    parameter selection. Complete this before spending the long-training budget.
-5. **Baseline trained and evaluated.** Select and freeze a budget-compatible
-   recipe using validation data, run the final baseline training within its
-   8-hour ceiling, and evaluate on the held-out local test set. Completion
-   evidence: overall/per-cell-type results, comparison-method results, runtime,
-   checkpoints, and representative/failure-case predictions. The experiment count
-   and aggregate compute allowance must be bounded before this work; no minimum
-   model-quality score is required.
+5. **Baseline trained and evaluated.** Run the simple development holdout
+   baseline and three-fold grouped CV within a separately bounded development
+   budget. Use development results to freeze a budget-compatible recipe and
+   epoch/step schedule. Train a new final baseline from scratch on the entire
+   development pool within its 8-hour ceiling, then evaluate on the fixed local
+   test set. Completion evidence: development comparison, final overall/per-type
+   scores, comparison-method results, runtime, checkpoints, and representative/
+   failure-case predictions. One baseline fit plus the three CV fits for one
+   recipe means four initial development fits; additional recipe comparisons,
+   final training, and reproduction need their own allowance. Bound experiment
+   count and aggregate compute before this work; no minimum model-quality score
+   is required.
 6. **Reproduction and readable handoff.** Repeat the frozen training recipe in a
    fresh process within the separate 8-hour ceiling, replay evaluation, and report
    the agreed repeatability differences. Bound any diagnosis/fixing allowance
@@ -191,14 +226,21 @@ Proposed acceptance evidence and evaluation protocol, pending agreement:
   cell masks. A semantic foreground mask alone remains insufficient.
 - Each run identifies code, environment, input/annotation version, data split,
   preprocessing, model parameters, random seeds, metrics, and model artifacts.
-- Use a frozen local train/validation/test assignment from the annotated training
-  data. Split before cropping or augmentation; all derivatives of an image remain
-  in its partition. Check acquisition/sample metadata for related observations
-  and group them when necessary to avoid leakage. The grouping and proportions
-  require inspecting actual inputs; no independence claim is established yet.
-- Select model checkpoints and instance-separation settings using validation data.
-  Reserve the local test partition for the final frozen configuration and its
-  reproduction. A Kaggle submission is not required by the proposed protocol.
+- **Confirmed split design:** reserve one fixed test partition from the annotated
+  training images and use its complement as the development pool. Within that
+  pool, save one baseline train/validation holdout and three-fold CV. All images
+  sharing the exact full `sample_id` stay together in the initial reservation
+  and every baseline/CV context. Split before cropping or augmentation; all
+  derivatives inherit their original image's role. Exact holdout proportions
+  remain open. This grouping reduces a known dependence risk; it does not prove
+  complete independence between distinct sample identifiers.
+- **Confirmed selection and final fit:** use holdout/CV validation results to
+  select the recipe, development checkpoints, training duration, and instance
+  separation. Then train a new final model from scratch on the entire development
+  pool using a frozen epoch/step schedule and checkpoint rule. Do not choose the
+  best-scoring fold checkpoint or use test data for early stopping. Reserve the
+  fixed test partition for the final frozen configuration and its reproduction.
+  A Kaggle submission is not required by this local protocol.
 - Primary metric: follow the competition's instance-matching definition, with
   `TP / (TP + FP + FN)` at IoU thresholds 0.50 through 0.95 in steps of 0.05,
   averaged across thresholds and then across images. A match requires IoU strictly
@@ -253,7 +295,8 @@ verified by execution.
   not substitute for an independent training repetition.
 - **Training repetition:** train the final frozen recipe twice from scratch in
   fresh processes on the same Mac, with the same recorded environment/backend,
-  inputs, seeds, training schedule, and checkpoint-selection rule. The accepted
+  entire development pool, seeds, training schedule, and checkpoint-selection
+  rule. Keep the fixed test set excluded from training in both runs. The accepted
   budget already allows a baseline run and a reproduction run of up to 8 hours
   each. Freeze epoch/step limits before these runs so wall-time stopping does not
   silently produce different experiments. A resource-limit interruption is
@@ -336,14 +379,30 @@ reuses the seven successful synthetic contract checks. See
 [plan 001](plans/001-environment-and-data.md) for all completion criteria, commands,
 evidence paths, and the native-PyTorch sandbox limitation.
 
-No later milestone has started. The next possible focus is milestone 2:
-annotation decoding, focused inventory, justified splitting, and ground-truth
-overlays, when selected by the user.
+Milestone-2 planning is recorded in
+[plan 002](plans/002-inventory-splits-and-ground-truth.md). The user confirmed the
+within-acquisition target, interactive image/opacity controls, exact full-
+`sample_id` grouping, fixed test membership, a simple development holdout baseline
+plus three-fold grouped CV, and later final training from scratch on the entire
+development pool. Milestone 2 prepares and verifies those assignments in one
+shared format, alongside inventory, original-instance decoding, and the viewer.
+Exact test/validation proportions and seeds remain open; approximately 70/15/15
+is only a proposal. Later work must bound aggregate training compute and choose
+the frozen final training-duration rule using development evidence. No
+implementation, new annotation checks, saved splits, dependencies, or training
+outputs were produced by this plan revision. The user subsequently authorized
+plan commit/push/PR/merge followed by milestone-2 implementation, a `lab-review`
+assessment and one improvement round, then a separate implementation commit/push.
+Execute that sequence without starting later milestones.
 
 ## Work-package links
 
 - [001 — Environment and original data](plans/001-environment-and-data.md):
   complete; environment and supplied original training inputs verified.
+- [002 — Inventory, splits, and interactive ground truth](plans/002-inventory-splits-and-ground-truth.md):
+  planned; fixed test, baseline holdout, three-fold grouped CV, and final refit
+  preparation selected; exact proportions/seeds open, implementation assigned
+  after the plan PR merge.
 
 ## Current setup
 
