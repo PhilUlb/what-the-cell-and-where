@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{LAB_TITLE}} — Lessons learned</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172a35;
+      --muted: #465d69;
+      --line: #c9d6db;
+      --paper: #fff;
+      --wash: #edf3f4;
+      --accent: #095e68;
+      font: 1.05rem/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--wash); }
+    a { color: var(--accent); text-underline-offset: .15em; overflow-wrap: anywhere; }
+    a:hover { text-decoration-thickness: .16em; }
+    :focus-visible { outline: 3px solid #a34a00; outline-offset: 4px; }
+    .skip-link { position: absolute; top: -5rem; left: 1rem; padding: .5rem; background: var(--paper); }
+    .skip-link:focus { top: .5rem; }
+    .paper { max-width: 76rem; margin: 2rem auto; padding: clamp(1.2rem, 4vw, 4rem); background: var(--paper); }
+    header { border-top: .35rem solid var(--accent); padding-top: 1.4rem; }
+    h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+    h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin: .5rem 0 1rem; }
+    h2 { font-size: 1.65rem; margin: 0 0 1rem; }
+    h3 { font-size: 1.15rem; }
+    p, li { max-width: 76ch; }
+    .eyebrow, .metadata { color: var(--muted); font-size: .9rem; }
+    .eyebrow { letter-spacing: .1em; text-transform: uppercase; }
+    .metadata { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
+    .takeaway { padding: .8rem 1.2rem; background: var(--wash); border-left: .25rem solid var(--accent); }
+    .contents { margin: 1.5rem 0 2rem; padding: 1rem 1.2rem; border: 1px solid var(--line); }
+    .contents ol { display: flex; flex-wrap: wrap; gap: .4rem 1.8rem; margin: .5rem 0 0; padding-left: 1.2rem; }
+    .reader-note { color: var(--muted); font-size: .9rem; }
+    section { scroll-margin-top: 1rem; border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 2rem; }
+    .overview { font-size: 1.08rem; margin-bottom: 1.4rem; }
+    details { margin: .8rem 0; border: 1px solid var(--line); border-radius: .3rem; }
+    summary { cursor: pointer; font-weight: 650; padding: .8rem 1rem; background: var(--wash); }
+    summary:hover { background: #dce9ec; }
+    .deep-dive { padding: .2rem 1.2rem 1rem; }
+    .deep-dive > :last-child { margin-bottom: 0; }
+    figure { margin: 1.4rem 0; }
+    img, svg { display: block; max-width: 100%; height: auto; }
+    figcaption, caption { color: var(--muted); font-size: .9rem; text-align: left; }
+    figcaption { margin-top: .6rem; }
+    .table-scroll { overflow-x: auto; margin: 1.4rem 0; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    caption { margin-bottom: .6rem; }
+    th, td { padding: .6rem .8rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--wash); }
+    code { font: .9em/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; }
+    pre { max-width: 100%; overflow-x: auto; padding: 1rem; background: var(--wash); border: 1px solid var(--line); }
+    pre code { overflow-wrap: normal; }
+    blockquote { margin-left: 0; padding: .2rem 1.2rem; border-left: .2rem solid var(--line); }
+    footer { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 40rem) {
+      .paper { margin: 0; }
+      .contents ol { display: block; }
+      .contents li { margin: .3rem 0; }
+      .deep-dive { padding-right: .8rem; padding-left: .8rem; }
+    }
+    @media print {
+      @page { margin: 16mm; }
+      :root { font-size: 10.5pt; }
+      body, .paper { background: #fff; }
+      .paper { max-width: none; margin: 0; padding: 0; }
+      .skip-link, .contents, .reader-note { display: none; }
+      h1, h2, h3, summary, caption { break-after: avoid; }
+      section, details { break-inside: auto; }
+      summary { background: none; }
+      details::details-content { display: block; content-visibility: visible; height: auto; }
+      details > .deep-dive { display: block !important; }
+      .table-scroll { overflow: visible; }
+      table { font-size: .9em; }
+      th, td { overflow-wrap: anywhere; }
+      pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+      pre { overflow: visible; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Authoring asset, not a completed Lab report. Replace all tokens and remove
+       unused optional examples/comments. Paths are relative to the final report,
+       normally reports/lessons-learned.html, not this skill asset. -->
+  <a class="skip-link" href="#introduction">Skip to the report</a>
+  <div class="paper">
+    <header>
+      <p class="eyebrow">Lab reference · Lessons learned</p>
+      <h1>{{LAB_TITLE}}</h1>
+      <div class="metadata">
+        <span>Snapshot: <time datetime="{{ISO_DATE}}">{{DISPLAY_DATE}}</time></span>
+        <span>State: {{CHECKPOINT_AND_EVIDENCE_STATUS}}</span>
+        <span>Source version: {{KNOWN_VERSION_OR_EXPLICITLY_UNKNOWN}}</span>
+      </div>
+      <p><strong>Question.</strong> {{QUESTION_AND_SCOPE}}</p>
+      <p class="takeaway">{{WRITTEN_TAKEAWAY_WITH_ITS_EVIDENCE_BOUNDARY}}</p>
+    </header>
+
+    <nav class="contents" aria-label="Report sections">
+      <strong>In this reference</strong>
+      <ol>
+        <li><a href="#introduction">Introduction / Background</a></li>
+        <li><a href="#methods">Methods</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#discussion">Discussion</a></li>
+        <li><a href="#evidence">Sources and evidence</a></li>
+      </ol>
+    </nav>
+    <p class="reader-note">Each section starts with a written overview. Open its
+      deep dives for the technical explanation and evidence. For printing, check
+      the preview and expand deep dives first if your browser omits closed content.</p>
+
+    <main>
+      <section id="introduction" aria-labelledby="introduction-heading">
+        <h2 id="introduction-heading">1. Introduction / Background</h2>
+        <p class="overview">{{INTRODUCTION_OVERVIEW}}</p>
+        <details>
+          <summary>{{CONCEPT_OR_BACKGROUND_DEEP_DIVE_TITLE}}</summary>
+          <div class="deep-dive">
+            <p>{{CONCEPTUAL_EXPLANATION_TERMS_BOUNDARIES_AND_ALTERNATIVES}}</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="methods" aria-labelledby="methods-heading">
+        <h2 id="methods-heading">2. Methods</h2>
+        <p class="overview">{{METHODS_OVERVIEW}}</p>
+        <details>
+          <summary>{{METHOD_DEEP_DIVE_TITLE}}</summary>
+          <div class="deep-dive">
+            <p>{{ACTUAL_METHOD_INPUTS_DESIGN_RATIONALE_PARAMETERS_AND_ASSUMPTIONS}}</p>
+            <p>{{CODE_TO_METHOD_EXPLANATION}} See
+              <a href="{{RELATIVE_CODE_PATH}}">{{MODULE_AND_SYMBOL_DESCRIPTION}}</a>.</p>
+            <!-- Link the chosen interface where useful. Include a notebook/API
+                 reference only if that interface actually exists in this Lab. -->
+            <h3>Reproduction and evidence boundary</h3>
+            <p>{{ACTUAL_SETUP_COMMAND_STATUS_AND_LIMITATIONS}}</p>
+            <!-- Include escaped source/commands only if useful; never label an
+                 untested command as tested. Remove this block when unnecessary. -->
+            <pre tabindex="0"><code>{{ESCAPED_ACTUAL_COMMAND_OR_CODE}}</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <section id="results" aria-labelledby="results-heading">
+        <h2 id="results-heading">3. Results</h2>
+        <p class="overview">{{RESULTS_OVERVIEW_OBSERVATIONS_AND_LIMITS}}</p>
+        <details>
+          <summary>{{RESULT_AND_EVIDENCE_DEEP_DIVE_TITLE}}</summary>
+          <div class="deep-dive">
+            <p>{{RESULT_EXPLANATION_COMPARISONS_UNCERTAINTY_AND_MISSING_MEASUREMENTS}}</p>
+            <!-- Optional evidence table: remove unless useful and replace with
+                 actual values/units/status; do not manufacture a complete row. -->
+            <div class="table-scroll" role="region" aria-label="Result evidence" tabindex="0">
+              <table>
+                <caption>{{TABLE_CAPTION_WITH_SOURCE_AND_UNITS}}</caption>
+                <thead><tr><th scope="col">Observation</th><th scope="col">Value or status</th><th scope="col">Evidence</th></tr></thead>
+                <tbody><tr><th scope="row">{{OBSERVATION_NAME}}</th><td>{{ACTUAL_VALUE_OR_MISSING_STATUS}}</td><td><a href="{{RELATIVE_EVIDENCE_PATH}}">{{EVIDENCE_DESCRIPTION}}</a></td></tr></tbody>
+              </table>
+            </div>
+            <!-- Optional figure: use a data URI or replace img with an accessible
+                 inline SVG. No remote image dependency; remove if not useful. -->
+            <figure>
+              <img src="{{EMBEDDED_IMAGE_DATA_URI}}" alt="{{INFORMATIVE_FIGURE_ALT}}">
+              <figcaption>{{FIGURE_CAPTION_INTERPRETATION_AND_SOURCE}}</figcaption>
+            </figure>
+          </div>
+        </details>
+      </section>
+
+      <section id="discussion" aria-labelledby="discussion-heading">
+        <h2 id="discussion-heading">4. Discussion</h2>
+        <p class="overview">{{DISCUSSION_OVERVIEW_IMPLICATIONS_AND_LIMITS}}</p>
+        <details>
+          <summary>{{INSIGHT_OR_LIMITATION_DEEP_DIVE_TITLE}}</summary>
+          <div class="deep-dive">
+            <p>{{INTERPRETATION_ALTERNATIVE_EXPLANATIONS_TRANSFER_AND_METHOD_LESSONS}}</p>
+            <p>{{JUSTIFIED_RECOMMENDATIONS_AND_OPEN_QUESTIONS_AS_PROPOSALS}}</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="evidence" aria-labelledby="evidence-heading">
+        <h2 id="evidence-heading">Sources and evidence</h2>
+        <p>{{EVIDENCE_INDEX_PROVENANCE_VERSION_AND_COMPLETENESS}}</p>
+        <ul>
+          <li><a href="{{RELATIVE_LAB_PATH}}">Living Lab brief</a>: {{SNAPSHOT_RELATION_TO_LIVING_BRIEF}}</li>
+          <li><a href="{{RELATIVE_ARTIFACT_PATH_OR_STABLE_PERMALINK}}">{{SOURCE_DESCRIPTION}}</a>: {{PROVENANCE_AND_CLAIM_SUPPORTED}}</li>
+        </ul>
+        <p><strong>Portability.</strong> This HTML contains its narrative, styles,
+          and embedded media and can be read offline. Linked local code, notebooks,
+          data, and artifacts require the accompanying files; remote sources require
+          network access and any applicable permissions. {{ESSENTIAL_LINKED_EVIDENCE_BUNDLE_OR_REGENERATION_ROUTE}}</p>
+      </section>
+    </main>
+    <footer>
+      <p>This is an explanatory snapshot of the state identified above. The
+        <a href="{{RELATIVE_LAB_PATH}}">Lab brief</a> owns the current checkpoint.
+        Suggested follow-ups are proposals rather than executed work.</p>
+    </footer>
+  </div>
+</body>
+</html>

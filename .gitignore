@@ -1,0 +1,27 @@
+# Environments, caches, and notebook working state
+.venv/
+__pycache__/
+*.py[cod]
+.uv-cache/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# All data inputs and outputs; the user may explicitly override this default
+/data/
+/tmp/
+
+# Local secrets; sanitized examples stay trackable
+.env
+.env.*
+!.env.example
+!.env.*.example
+.secrets/
+/secrets/
+/credentials.local.json
+/*.key
+/*.pem
+
+# Operating-system debris
+.DS_Store
+._*
