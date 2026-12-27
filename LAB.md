@@ -22,8 +22,9 @@ of whether adjacent cells can be separated adequately.
 - Use uv for dependency and environment management, and PyTorch instead of
   TensorFlow.
 - Run the MVP locally on the user's Mac with a base M5 chip and 32 GB RAM.
-  Cloud resources are excluded. This hardware description is user-provided;
-  backend compatibility, memory use, and throughput have not been measured.
+  Cloud resources are excluded. Milestone-1 checks confirmed Apple M5 hardware,
+  32 GiB RAM, and actual float32 MPS forward/backward execution. Model memory use
+  and training throughput have not been measured.
 - The first model is a simple U-Net implemented and trained from scratch.
   Additional architectures are a later extension, not an MVP implementation
   requirement.
@@ -55,10 +56,10 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment is planning milestone 1 only. The six-milestone roadmap
-  is accepted. Maintaining this brief and the milestone-1 plan is in scope;
-  environment setup, dependency installation, implementation, and training have
-  not been authorized by this assignment.
+- The present assignment is execution of milestone 1 under plan 001. Environment
+  setup, input preparation, setup checks, and creating the raw-data destination
+  are authorized, including preparing a pending-input checkpoint before the user
+  downloads the data. Later milestones and model training are not assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -72,18 +73,22 @@ of whether adjacent cells can be separated adequately.
   and per cell type. Only bounded diagnosis and fixing are warranted if the
   target is missed; an unresolved shortfall may be accepted as a limitation.
 - **Deferred to milestone 3:** measure throughput and memory with a short real-data
-  calibration before selecting an epoch budget. No
-  calibration or training is authorized by the current planning assignment.
+  calibration before selecting an epoch budget. No training-speed calibration or
+  model training is authorized by the current milestone-1 assignment.
 - **Confirmed data provisioning:** readers download the original files manually
   from the official Kaggle competition page using their own accounts. The user
-  has not downloaded them yet and will do so manually. The defined destination is
-  `data/raw/sartorius/train.csv` plus `data/raw/sartorius/train/`. No automatic
-  downloader or API credentials are required. Actual data identity remains unset.
-- **Still unset:** actual input identity after manual provisioning; aggregate
-  training resource budget; concrete split/grouping strategy and reference method; exact
+  supplied the complete unpacked directory tree under `data/raw/sartorius/` and
+  selected that as the canonical layout. `train.csv` and `train/` are required;
+  `test/`, `sample_submission.csv`, `train_semi_supervised/`, and
+  `LIVECell_dataset_2021/` may remain alongside them, unused by milestone 1.
+  Originals were verified in place. ZIP compatibility remains available but was
+  not needed; no prepared-input copy was created. No automatic downloader or
+  API credentials are required.
+- **Still unset:** aggregate training resource budget; concrete split/grouping
+  strategy and reference method; exact
   instance-separation method; a concrete allowance for any repeatability fixing.
   Resolve these in the relevant future bounded assignment rather than expanding
-  the present milestone discussion.
+  the present milestone-1 assignment.
 
 ## Agreed milestones
 
@@ -97,8 +102,8 @@ until selected for package planning or execution.
    compatibility with a small operation, and provision unchanged Kaggle images
    and annotations under the ignored data root. Completion evidence: documented
    setup/input preparation, source identity, a checksummed input manifest, and
-   successful environment/backend checks. The current metadata has no runtime
-   dependencies and pins Python 3.14; experiment compatibility is unverified.
+   successful environment/backend checks. **Complete:** environment/MPS checks,
+   real Kaggle input verification, and the fresh-kernel setup notebook passed.
 2. **Inventory, split, and ground-truth visualization.** Validate image/annotation
    correspondence and instance decoding, inspect cell-type and acquisition-group
    coverage, and persist a justified split before deriving crops. Provide Python
@@ -297,8 +302,18 @@ reproducibility. These are scoping references, not a selected PyTorch version.
   lists cell-type, sample, and acquisition-time metadata. These motivate checking
   for related images before selecting a local holdout split; their presence does
   not establish which grouping works for the actual available inputs.
-- These are document/code-inspection observations. No data inventory, experiment,
-  model-quality assessment, or reproduction run has been performed in scoping.
+- Milestone-1 environment and real-input verification are recorded in
+  `data/setup/environment.json`, `input_manifest.json`, and `lab.executed.ipynb`.
+  The supplied training inputs comprise 606 readable PNGs and 73,585 annotation
+  rows, with all referenced dimensions matching and no unreferenced training PNGs.
+  The 607 required files total 159,548,072 bytes. Stable input identity:
+  `c51ee5e12fd963f7b53f4369707a2b90ff05315256379fe818896371c3600e38`.
+  A separate fresh verification preserved the established manifest unchanged.
+  Locally generated checksums identify these received bytes; no independent
+  published-source checksum was verified. Synthetic input-contract checks remain
+  separate supporting evidence. No detailed dataset inventory, RLE decoding,
+  segmentation experiment, model-quality assessment, or training repetition has
+  been performed.
 
 ## Current checkpoint and next focus
 
@@ -310,22 +325,32 @@ and an unresolved numerical repeatability miss after bounded fixing are acceptab
 outcomes when reported faithfully. The detailed evaluation design above remains
 a proposal to refine against the actual data.
 
-All six milestones are accepted. Milestone 1 has a concrete, unexecuted plan with
-completion criteria and stop conditions. Read-only inspection found the uv
-metadata/lockfile and data ignore rule in place, but no `.venv/` or `data/`.
-The user will manually provide the original Kaggle training inputs at the defined
-location. Compatibility, actual input identity, grouping feasibility, reference
-method, and instance separation remain unverified. No environment setup,
-implementation, or experiment has been performed or authorized by this planning
-assignment. The possible next action is separately assigning execution of plan
-001, with a pending-input checkpoint if the manual download is not ready.
+All six milestones are accepted. **Milestone 1 is complete.** The README now
+describes the cell-instance-segmentation project, initialization, and the exact
+canonical unpacked input layout. It explicitly documents complete and data-only
+verification commands that run without an LLM or agent. The strict setup command passed with real data
+in a fresh local kernel; the established input manifest also passed verification
+in a separate fresh process without modification. Originals and additional Kaggle
+collections stayed in place. Ruff checks pass; unchanged implementation code
+reuses the seven successful synthetic contract checks. See
+[plan 001](plans/001-environment-and-data.md) for all completion criteria, commands,
+evidence paths, and the native-PyTorch sandbox limitation.
+
+No later milestone has started. The next possible focus is milestone 2:
+annotation decoding, focused inventory, justified splitting, and ground-truth
+overlays, when selected by the user.
 
 ## Work-package links
 
 - [001 — Environment and original data](plans/001-environment-and-data.md):
-  planned, not started; implements milestone 1 only when assigned for execution.
+  complete; environment and supplied original training inputs verified.
 
 ## Current setup
 
 - Installed skills: `lab-initialize`, `lab-plan`, `lab-work`, `lab-review`, and
   `lab-lessons-learned`, under `.agents/skills/`.
+- Python 3.14.10, PyTorch 2.16.0, NumPy 2.5.5, and Pillow 13.0.0, with notebook
+  execution tools locked by uv. Kernel `what-the-cell-uv` is registered under
+  `.venv`. See [README.md](README.md) for setup, manual input placement, and the
+  verified complete setup command; actual package/hardware/source identities are saved
+  in `data/setup/environment.json`.
