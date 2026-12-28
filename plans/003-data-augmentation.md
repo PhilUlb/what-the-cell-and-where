@@ -1,6 +1,10 @@
 # 003 — Configurable data augmentation
 
-Status: complete. This package covers **milestone 3**, immediately
+Status: initial implementation complete; the explicitly assigned subsequent
+[implementation/result review](#implementation-and-result-review--2026-12-28)
+identified one bounded preflight defect, corrected and verified in the
+[single first correction pass](#first-correction-pass-for-r1--2026-12-28).
+This package covers **milestone 3**, immediately
 after data preparation and before U-Net implementation, MLflow, and training in
 milestone 4. The user's ordering correction supersedes the initial plan published
 in PR #6; package ID 003 is preserved. No milestone-4 training plan exists yet.
@@ -369,7 +373,7 @@ training recipe, U-Net, trainer, MLflow setup, or model-quality comparison was a
   `archive/` are preserved and data remains ignored/untracked. The preparation
   notebook/source behavior is unchanged; its valid earlier evidence is reused.
 
-Current actual source identity:
+Initial implementation source identity:
 `56a47909cf7e2b72596f39707d37ab86135d62f084c5316bd1fa552b184f4db7`.
 Diagnostic/replay content identity:
 `dab725c2d57a4739d39abd8342b99149dcd31537b466dbd3b58d897f1867096e`.
@@ -413,6 +417,213 @@ sandbox, consistent with the previously observed setup limitation. UI visual
 checks do not establish biology or a benefit of any augmentation. Numerical
 training repeatability remains untested. Stop here; milestone 4 is a possible
 next assignment, with training augmentation selection and resource budgets open.
+
+## Implementation and result review — 2026-12-28
+
+This is the user's newly and explicitly assigned review of milestone 3, with a
+conditional first correction pass and subsequent publication assigned to the
+coordinator. It is separate from the historical documentation-only workflow-rule
+edit. The reviewer used `lab-review` through the local file-loading fallback,
+because native skill invocation was unavailable. Reviewer configuration:
+`gpt-6.1-sol`, reasoning effort `xhigh`; no additional agents were used.
+
+The reviewed repository checkpoint is
+`e041ad643362e54d44a0a9108a73cfeb88d216c0` on `codex/refactor/dev`; the original
+implementation commit is `e7cd4a7580b1d31a913711631f7279134395ec5f`
+([PR #8](https://github.com/PhilUlb/what-the-cell-and-where/pull/8)). The actual
+reviewed production/notebook source identity remains
+`56a47909cf7e2b72596f39707d37ab86135d62f084c5316bd1fa552b184f4db7`.
+The original 42-example and independent-replay checkpoints above are preserved,
+including content identity
+`dab725c2d57a4739d39abd8342b99149dcd31537b466dbd3b58d897f1867096e`.
+
+Scope covered all C1–C9 criteria and their actual code, tests, notebooks and
+saved artifacts: ordered/optional operations, parameter bounds and source-keyed
+randomness; joint geometry and separate overlapping masks; fragment/ID/removal,
+padding and boundary policies; finite run ownership, storage/preflight/conflicts;
+source/reference checksums and replay; baseline/CV/final membership; standalone
+readback; gallery/widgets; and English prose/module separation. No implementation
+repair, dependency change, training, MLflow setup or Git mutation was performed
+by the reviewer.
+
+### Finding R1 — P2: centered scaling bypasses intermediate-geometry preflight
+
+At `scripts/helpers/augmentation_storage_helper.py:164`, `estimate_storage`
+considers a scale factor only when `keep_size` is false. The implementation always
+allocates/checks the resized geometry before returning to the centered original
+canvas; its existing guard is at
+`scripts/helpers/augmentation_helper.py:138`. A request can therefore pass
+preflight and create run-owned files before failing a predictable geometry limit.
+This leaves an incomplete `augmentation/` directory, which the conflict rule
+correctly preserves and rejects on retry. It violates the agreed requirement to
+reject incompatible shapes before writing outputs; the default saved gallery
+and replay remain valid.
+
+Fresh public-API reproduction used existing baseline-training diagnostic image
+`f25af915d4e8`, shape 520x704 and 349 retained instances, with
+`{"operations": [{"name": "scale", "factor": 1.5, "keep_size": true}]}` and the
+default 1 GiB sample budget. Preflight accepted one sample with an estimated
+17,868,968 bytes. The intermediate 780x1056 masks require 287,464,320 elements,
+exceeding the existing 268,435,456 limit. Execution raised
+`ValueError: Resized geometry exceeds the bounded sample-size contract.` after
+creating configuration, source snapshot and failure-check JSON files (607,172
+bytes, no generated sample). Evidence and preserved failure output:
+`data/checks/milestone3-review/scale-preflight.json` and
+`data/checks/milestone3-review/scale-preflight/`.
+
+Recommended bounded repair: apply the existing size limits to every reachable
+intermediate scale geometry, including `keep_size=True`, during preflight before
+creating the run directory. Keep the agreed parameter/geometry limits, methods,
+data and run-preservation behavior. Add a focused regression showing that this
+request fails before any output is created and that supported centered scaling
+still succeeds. Do not remove the runtime guard or increase limits to make the
+request pass. Reproduce with a new run path:
+
+```sh
+UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python -c 'from scripts.data_augmentation import materialize_augmentations; materialize_augmentations(["f25af915d4e8"], {"operations": [{"name": "scale", "factor": 1.5, "keep_size": True}]}, "data/checks/milestone3-review/new-scale-preflight", purpose="diagnostic")'
+```
+
+Disposition at review handoff: **actionable and pending**. One in-scope first
+correction pass is recommended; the coordinator owns that decision and the
+subsequent implementation/validation record. No correction is claimed here.
+
+### Checks, supported outcome and limitations
+
+- Fresh Ruff lint/format and all 31 existing tests passed. Exact commands, output
+  and current source/test fingerprints are preserved in
+  `data/checks/milestone3-review/implementation_checks.json`. Thirty small
+  single-parameter minimum/maximum fixtures additionally passed finite output,
+  retained-ID, validity and image-only-mask invariants; this was a bounded probe,
+  not a Cartesian-product enumeration.
+- Fresh verification of both saved 42-pair runs checked all file/typed-array
+  hashes, summaries, exact finite coverage, byte counts, preserved reference,
+  retained source IDs and immutable group/role linkage. Both remain at the
+  original content identity and 25,187,163 sample bytes. Their snapshots match
+  the current production/notebook bytes and actual Python/packages. Evidence:
+  `data/checks/milestone3-review/saved-run-readback.json`. The earlier independent
+  full regeneration is valid unchanged C5 evidence; another full generation was
+  unnecessary.
+- Existing independent baseline/CV-fold-1/final handoff evidence was inspected
+  against the membership-loading code and rejection checks. Neither test nor
+  validation members can be training inputs; fixed test members are also excluded
+  from diagnostics/viewer choices. No partition was regenerated.
+- All three source notebooks remain unexecuted and contain no implementation
+  definitions; both relevant executed notebooks retain seven consecutively ordered
+  code cells with no error output. Matching-source fresh-kernel/MPS and actual
+  frontend evidence are reused. The reviewer inspected saved cort elastic,
+  astro crop and shsy5y scale overlays; dimensions, source-row colors, visible
+  crop fragments and purple invalid padding were consistent with the metadata.
+  The finite gallery covers every operation and both selected compositions across
+  all three cell types.
+- All 19 protected manifest/CSV/reference/membership baseline hashes still match.
+  The public run verification also rechecked original input bytes and the 73,470
+  retained instances/115 removals. Data is ignored and has no tracked files.
+  Supporting source/notebook/boundary/preservation results are in
+  `data/checks/milestone3-review/review-checks.json`; no conflicting uv/Jupyter
+  environment overrides were present.
+
+Outcome: **needs the bounded R1 correction before final completion handoff**.
+C2–C5 and C7–C9 are supported within their stated technical limits; C1/C6 have
+the specific before-writing rejection gap above. No other actionable defect was
+found. Passing existing checks does not cover that gap. The reviewed transforms,
+reference policy and saved diagnostics otherwise remain supported, so unaffected
+full notebook/gallery/replay/MPS/UI experiments need not be repeated solely for
+the preflight correction.
+
+This review did not execute a new frontend or MPS session, rerun the 42-example
+notebook, train a model, establish biological realism or measure augmentation
+benefit. Exact image replay remains scoped to the recorded local environment.
+Future training-recipe selection, aggregate budgets and milestone 4 remain
+outside this assignment. A later correction must preserve this reviewed source
+checkpoint and record its actual affected verification separately.
+
+## First correction pass for R1 — 2026-12-28
+
+The coordinator assigned the user's authorized single first correction pass for
+R1 to the implementation worker (`gpt-6.1-sol`, reasoning effort `xhigh`). The
+worker used `lab-work` through the local file-loading fallback. The reviewed
+commit, source identity, finding, pending disposition at review handoff, failed
+run and original successful execution/replay evidence above remain historical
+checkpoints; they are not relabeled as corrected-source executions.
+
+**Disposition: R1 corrected and verified.** `estimate_storage` now applies the
+existing 4,194,304-pixel and 268,435,456-mask-element limits to the intermediate
+resize of every reachable scale operation, including `keep_size=True` and bounded
+factor intervals. A centered scale still restores its previous canvas for the
+output estimate and subsequent operations. Disabled/zero-probability operations,
+the runtime guard, supported bounds, transformation methods, public API and
+run-conflict preservation behavior are unchanged. This restores the existing
+before-writing rejection contract; it introduces no new reference, method,
+workflow or interface decision and requires no material-change addendum.
+
+The new focused regression matches R1's real shape/count without allocating large
+synthetic masks and separately probes the pixel limit. Fixed and interval factors
+must fail before the requested run path exists; a supported factor-1.5 centered
+scale on the small explicit synthetic fixture must materialize and read back.
+Fresh project-process checks passed Ruff lint/format and all **32 tests**, including
+**17 augmentation tests**. Their commands, output and current source/test file
+hashes are preserved separately in
+`data/checks/milestone3-review/correction-r1/implementation_checks.json`. The
+existing check runner was invoked as:
+
+```sh
+UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python -c 'from scripts.helpers.test_helper import run_implementation_checks; run_implementation_checks(output_dir="data/checks/milestone3-review/correction-r1")'
+```
+
+Fresh public-API data-path probes used the unchanged baseline-training original
+`f25af915d4e8`, shape 520x704 and 349 instances. The reported factor-1.5 centered
+scale now raises the preflight `ValueError: Requested geometry exceeds the bounded
+sample-size contract.` with **zero files and no run directory created**, instead
+of failing after writing run records. A factor-0.85 centered scale generated one
+new sample directly from originals, retaining 349 instances at 520x704 with
+101,764 invalid-padding pixels. Its estimate remains 17,868,968 bytes and its
+sample file occupies 922,169 bytes, within the unchanged 1 GiB sample budget.
+The actual generation calls were:
+
+```sh
+UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python -c 'from scripts.data_augmentation import materialize_augmentations; materialize_augmentations(["f25af915d4e8"], {"operations": [{"name": "scale", "factor": 1.5, "keep_size": True}]}, "data/checks/milestone3-review/correction-r1/rejected-scale-1_5", purpose="diagnostic")'
+UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python -c 'from scripts.data_augmentation import materialize_augmentations; materialize_augmentations(["f25af915d4e8"], {"seed": 20261228, "operations": [{"name": "scale", "factor": 0.85, "keep_size": True}]}, "data/checks/milestone3-review/correction-r1/supported-scale-0_85", purpose="diagnostic")'
+```
+
+The first call is an expected rejection; the positive output path now exists and
+must be replaced with a fresh path for another generation. Probe results,
+preserved-evidence hashes and the corrected source identity are in
+`data/checks/milestone3-review/correction-r1/data-path-probes.json`. A separate fresh
+Python process ran `verify_augmentation_run` on the new positive run, checked
+current-source/reference/membership linkage, and independently compared every
+typed array, trace, summary, source/IDs, byte count and sample-file SHA-256 with
+the corresponding initial `milestone3-verified` scale sample: all match exactly.
+Evidence: `data/checks/milestone3-review/correction-r1/independent-readback.json`.
+That earlier sample was used only for comparison, never as a generation input.
+The run/content identities differ because actual source provenance and recipe
+names differ; no old content identity is claimed for the corrected source.
+
+The correction's actual production/notebook source identity is
+`14ef1212301d6623bafbd6a032bc03dafa338e7168ac8f408a7bb9b3454eb6c5`.
+Its complete source/environment snapshot is in the new positive run's
+`augmentation/source_snapshot.json`. Relative to the reviewed snapshot, only
+`scripts/helpers/augmentation_storage_helper.py` changed among production,
+notebook and environment sources. The added test and current-count README edit
+are separately visible in the working diff/check fingerprints; no dependency or
+interpreter change occurred. All 19 protected hashes still match. Checksums of
+147 preserved files across the original 42-pair/replay runs, reviewer records and
+failed R1 run remained unchanged. No conflicting uv/Jupyter overrides were set;
+the checks used this Lab's locked uv environment and local `.uv-cache`.
+Final handoff checks confirmed current source/test fingerprints, continued
+evidence preservation, the absent rejected run path, 33 local document
+links/anchors, truthful README counts and whitespace; data remains ignored with
+no tracked files. The consistency record is
+`data/checks/milestone3-review/correction-r1/handoff-consistency.json`.
+
+The single correction pass closes the specific C1/C6 gap. Only R1 was repaired.
+Unchanged transformation, notebook, gallery, independent full replay, MPS and live
+frontend evidence from the reviewed source is explicitly reused; those full
+experiments were not rerun or claimed for the changed aggregate source identity.
+The small fresh sample and focused checks above cover the affected behavior.
+No second formal review/correction loop, training, MLflow setup, new recipe choice
+or milestone-4 work was performed. Earlier biological-quality and environment
+replay limitations remain. Git publication remains the coordinator's authorized
+next action after this handoff; the correction worker made no Git mutations.
 
 ## Supporting references
 

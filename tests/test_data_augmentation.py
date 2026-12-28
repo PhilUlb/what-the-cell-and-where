@@ -363,6 +363,43 @@ class StorageAndControlChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             storage.resolve_run(DATA_ROOT / "raw/forbidden-run")
 
+    def test_centered_scale_preflight_checks_intermediate_before_writing(self):
+        # Match R1's real shape/count and probe the separate pixel bound too.
+        for height, width, instances in ((520, 704, 349), (1600, 1600, 4)):
+            invalid = copy.deepcopy(self.context)
+            invalid["images"]["a"].update(
+                height=height, width=width, annotation_count=instances
+            )
+            for factor in (1.5, [0.5, 1.5]):
+                with self.subTest(shape=(height, width), factor=factor):
+                    recipes = [
+                        {
+                            "name": "centered_scale",
+                            "configuration": {
+                                "operations": [
+                                    {
+                                        "name": "scale",
+                                        "factor": factor,
+                                        "keep_size": True,
+                                    }
+                                ]
+                            },
+                        }
+                    ]
+                    rejected = self.root / "oversized-centered-scale"
+                    with self.assertRaisesRegex(ValueError, "bounded sample-size"):
+                        storage.materialize(invalid, recipes, ["a"], rejected)
+                    self.assertFalse(rejected.exists())
+
+        recipes[0]["configuration"]["operations"][0]["factor"] = 1.5
+        accepted = self.root / "valid-centered-scale"
+        storage.materialize(self.context, recipes, ["a"], accepted)
+        manifest = json.loads((accepted / "augmentation/manifest.json").read_text())
+        loaded = load_augmented_sample(accepted, manifest["entries"][0]["sample_id"])
+        self.assertEqual(loaded["image"].shape, (8, 10))
+        self.assertEqual(loaded["masks"].dtype, bool)
+        self.assertTrue(loaded["validity"].all())
+
     def test_all_operations_have_finite_realized_trace(self):
         for name in PARAMETERS:
             with self.subTest(name=name):
