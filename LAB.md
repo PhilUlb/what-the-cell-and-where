@@ -225,8 +225,9 @@ until selected for planning or execution.
    recipe and performs no model training or quality comparison. Details are in
    [plan 003](plans/003-data-augmentation.md).
    **Complete:** all eleven optional operations, finite run-owned storage,
-   42 real-data examples and exact independent replay, 31 passing tests, and
-   fresh-kernel/actual live-widget evidence are recorded in that plan.
+   42 real-data examples and exact independent replay, 32 passing tests, and
+   fresh-kernel/actual live-widget evidence are recorded in that plan. The
+   subsequent review's preflight finding was resolved in its single correction pass.
 4. **Minimal PyTorch U-Net training infrastructure with augmentation.** Start
    only after milestone 3 is complete. Implement the from-scratch model, data
    loading, seeded training/validation, checkpoint save/load, and local MLflow
@@ -460,7 +461,9 @@ reproducibility. These are scoping references, not a selected PyTorch version.
 
 ## Current checkpoint and next focus
 
-The revised seven-milestone roadmap is accepted. **Milestones 1–3 are complete.**
+The revised seven-milestone roadmap is accepted. **Milestones 1–3 are complete;
+milestone 3's sole review finding was resolved in the authorized single
+correction pass.**
 The current
 user-facing work blocks are [01_data_preparation.ipynb](01_data_preparation.ipynb)
 and [02_tests.ipynb](02_tests.ipynb), now joined by
@@ -578,18 +581,55 @@ is milestone 4, U-Net/MLflow/training using the completed augmentation API. Trai
 selection, aggregate compute/storage budget and epoch schedule still need their
 own bounded assignment. Details, commands and evidence are in plan 003 and README.
 
-The current documentation-only follow-up records the standing implementation/
+The preceding documentation-only follow-up records the standing implementation/
 review workflow in `AGENTS.md` and this brief. The initial assignment was a
 local-only rule edit. The user subsequently authorized commit/push/PR/merge from
 `codex/refactor/dev` into `codex/refactor/integrate`, followed only after that merge
 by transferring this task's `AGENTS.md` delta to `lab_harness/template/AGENTS.md`
-and pushing directly to the harness repository's `main`. Publication and transfer
-are now authorized, not yet recorded as completed. This follow-up does not reopen
+and pushing directly to the harness repository's `main`. Cell
+[PR #9](https://github.com/PhilUlb/what-the-cell-and-where/pull/9) is merged
+(source `e041ad643362e54d44a0a9108a73cfeb88d216c0`, merge
+`6f0324c8488cf36149effa99db323c95fce363d0`); the exact template transfer was
+pushed to `lab_harness/main` as
+`182183583e05d36f2519b2e7a64d4f5c85dc2d58`. This follow-up does not reopen
 plan 003 for retroactive review or repairs or assign milestone 4. No new saved
 plan is needed, so this rule edit does not trigger the whole-plan completion
 review. Historical implementation/review checkpoints remain unchanged. Local
 link/heading-anchor, rule-consistency, and whitespace checks passed; no experiment
 was rerun.
+
+The user has now explicitly assigned one implementation/result review of
+milestone 3, a conditional first correction pass, and commit/push/PR/merge through
+the existing dev/integrate workflow. This new assignment is separate from the
+historical workflow-rule edit above and does not assign milestone 4. The
+`gpt-6.1-sol`/`xhigh` review of checkpoint
+`e041ad643362e54d44a0a9108a73cfeb88d216c0` found one P2 defect: centered scaling
+can pass preflight but fail its existing intermediate-mask geometry limit after
+creating run files. The reviewed source and original 42-pair/replay checkpoints
+remain preserved. Fresh Ruff/all 31 tests, 84-pair saved-run/reference readback,
+30 parameter-bound fixtures and all 19 protected-file hashes passed; matching
+fresh-kernel/MPS/live-widget evidence was reused. No additional actionable defect
+was found. At review handoff, the review recommended the single bounded correction
+pass with focused before-writing rejection and supported-scaling verification;
+no repair was claimed at that checkpoint. Findings, reproduction, disposition
+and limitations are in
+[plan 003's review](plans/003-data-augmentation.md#implementation-and-result-review--2026-12-28),
+with reviewer diagnostics under `data/checks/milestone3-review/`.
+
+The authorized [single R1 correction pass](plans/003-data-augmentation.md#first-correction-pass-for-r1--2026-12-28)
+is now complete: intermediate centered-scale geometry is checked before any run
+files are created, preserving the existing limits, final-output estimate and
+valid transform behavior. Fresh Ruff/all 32 tests passed, including 17 augmentation
+tests. The real factor-1.5 case now rejects with no output path; a new supported
+factor-0.85 sample matches the initial sample's typed arrays, trace, source IDs,
+summary and file hash exactly in an independent process. All 19 protected hashes
+and 147 preserved earlier evidence files stayed unchanged. The new actual source
+identity is `14ef1212301d6623bafbd6a032bc03dafa338e7168ac8f408a7bb9b3454eb6c5`;
+correction evidence is under `data/checks/milestone3-review/correction-r1/`.
+Earlier notebook/full-replay/MPS/live-frontend evidence retains its reviewed source
+identity and is reused for unchanged behavior, without a new full execution or
+second review. Only R1 was corrected; no methods, data, dependencies, training or
+milestone-4 scope changed. Publication remains the coordinator's responsibility.
 
 ## Work-package links
 
@@ -600,9 +640,11 @@ was rerun.
   final assignments, interactive viewer, review/improvement, and separate notebook/
   public-module/helper organization verified.
 - [003 — Configurable data augmentation](plans/003-data-augmentation.md):
-  complete milestone 3; all optional transformations, instance-safe geometry,
-  run-local materialization, exact independent replay, 31 tests and the visual
-  notebook/live controls verified. No model or MLflow implementation is included.
+  implementation and explicit review complete; the sole P2 intermediate-scale
+  preflight finding is corrected and verified. All optional transformations,
+  instance-safe geometry, run-local materialization, exact independent replay,
+  32 current tests and the visual notebook/live controls are supported by the
+  linked checkpoints. No model or MLflow implementation is included.
 
 ## Current setup
 

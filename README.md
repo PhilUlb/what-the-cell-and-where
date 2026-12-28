@@ -278,8 +278,8 @@ RLE coordinates, exact/equivalent-encoding duplicate handling, first-row retenti
 partial overlaps, original preservation, viewer callbacks, grouped membership,
 immutable-source checks, protected test reservation, joint augmentation geometry,
 crop/overlap/empty/padding behavior, RNG independence, lossless roundtrips,
-run-isolation/budget/tampering rejection, and live widget callbacks. There are 31
-tests, including 16 augmentation tests. They do not prove
+run-isolation/budget/tampering rejection, and live widget callbacks. There are 32
+tests, including 17 augmentation tests. They do not prove
 biological annotation accuracy or segmentation quality.
 
 ## Reference policy and grouped assignments

@@ -161,17 +161,21 @@ def estimate_storage(context, recipes, image_ids):
                     continue
                 if operation["name"] == "rotate90":
                     height = width = max(height, width)
-                if operation["name"] == "scale" and not operation["keep_size"]:
+                bounded_height, bounded_width = height, width
+                if operation["name"] == "scale":
                     factor = operation["factor"]
                     factor = max(factor) if isinstance(factor, list) else factor
-                    # Preserve the larger canvas if an operation can be skipped.
-                    height, width = (
+                    # Check the resize even when it returns to the original canvas.
+                    bounded_height, bounded_width = (
                         max(height, round(height * factor)),
                         max(width, round(width * factor)),
                     )
+                    if not operation["keep_size"]:
+                        # Preserve the larger canvas if an operation can be skipped.
+                        height, width = bounded_height, bounded_width
                 if (
-                    height * width > 4_194_304
-                    or height * width * instances > 268_435_456
+                    bounded_height * bounded_width > 4_194_304
+                    or bounded_height * bounded_width * instances > 268_435_456
                 ):
                     raise ValueError(
                         "Requested geometry exceeds the bounded sample-size contract."
