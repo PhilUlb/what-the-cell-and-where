@@ -3,14 +3,15 @@
 Identify and delineate individual cells in phase-contrast microscopy images from
 the [Sartorius Cell Instance Segmentation competition](https://www.kaggle.com/competitions/sartorius-cell-instance-segmentation).
 The derived reference uses the original Kaggle annotations with exact image-local
-mask duplicates removed; original files stay unchanged. Later work adds a U-Net
-trained from scratch in PyTorch and a simple instance-separation step.
+mask duplicates removed; original files stay unchanged. The small PyTorch U-Net now supports bounded foreground-training checks and
+local MLflow tracking. A simple instance-separation step remains later work.
 
 This repository rebuilds a 2022 capstone as a readable, reproducible investigation.
 Limited segmentation quality is a valid finding. The original project remains
 in [`archive/`](archive/) as a reference. Milestones 1–3 provide verified local
 inputs, derived references, grouped assignments, configurable augmentation and
-interactive inspection; no model-training or model-quality experiment exists yet. Decisions and supporting
+interactive inspection. Milestone 4 adds three learning notebooks and short
+foreground-training checks; no instance score or final model is established. Decisions and supporting
 evidence are in [LAB.md](LAB.md), [plan 001](plans/001-environment-and-data.md), and
 [plan 002](plans/002-inventory-splits-and-ground-truth.md), and
 [plan 003](plans/003-data-augmentation.md).
@@ -22,6 +23,9 @@ evidence are in [LAB.md](LAB.md), [plan 001](plans/001-environment-and-data.md),
 | [01_data_preparation.ipynb](01_data_preparation.ipynb) | [scripts/data_preparation.py](scripts/data_preparation.py) | Original-input preparation, focused data findings, derived masks, grouped splits, and interactive inspection |
 | [02_tests.ipynb](02_tests.ipynb) | [scripts/testing.py](scripts/testing.py) | Actual environment/MPS, Ruff/unit, original-byte, and prepared-data replay checks |
 | [03_data_augmentation.ipynb](03_data_augmentation.ipynb) | [scripts/data_augmentation.py](scripts/data_augmentation.py) | Configurable joint image/instance-mask augmentation, finite saved diagnostics, replay and live visual inspection |
+| [04_pytorch_unet.ipynb](04_pytorch_unet.ipynb) | [scripts/unet.py](scripts/unet.py) | Read and exercise the complete registered model, tensor/device flow and padding/skip geometry |
+| [05_training.ipynb](05_training.ipynb) | [scripts/training.py](scripts/training.py) | Read loss/update/validation/checkpoint source; produce the two bounded real-data fits |
+| [06_mlflow.ipynb](06_mlflow.ipynb) | [scripts/experiment_tracking.py](scripts/experiment_tracking.py) | Read actual manual logging calls, compare existing runs and retrieve/reconstruct a checkpoint |
 
 Each notebook imports its project entry points from its associated public module.
 Those functions have parameter/return/error/prerequisite/side-effect docstrings.
@@ -61,7 +65,7 @@ moving that environment. No global kernel registration is needed. Alternatively:
 uv run --locked jupyter lab
 ```
 
-All three source notebooks stay at the repository root, so ordinary `scripts.*`
+All six source notebooks stay at the repository root, so ordinary `scripts.*`
 imports work in interactive and noninteractive project kernels without path hacks.
 The preparation/augmentation notebooks perform no PyTorch/MPS operation. The tests notebook records
 actual interpreter, package, hardware/backend, and source identities, then checks
@@ -266,8 +270,8 @@ execution does not establish data readiness or complete either data investigatio
 The focused checks can also be run directly:
 
 ```sh
-uv run --locked ruff check scripts tests 01_data_preparation.ipynb 02_tests.ipynb 03_data_augmentation.ipynb
-uv run --locked ruff format --check scripts tests 01_data_preparation.ipynb 02_tests.ipynb 03_data_augmentation.ipynb
+uv run --locked ruff check scripts tests 01_data_preparation.ipynb 02_tests.ipynb 03_data_augmentation.ipynb 04_pytorch_unet.ipynb 05_training.ipynb 06_mlflow.ipynb
+uv run --locked ruff format --check scripts tests 01_data_preparation.ipynb 02_tests.ipynb 03_data_augmentation.ipynb 04_pytorch_unet.ipynb 05_training.ipynb 06_mlflow.ipynb
 uv run --locked python -m unittest discover -s tests -v
 ```
 
@@ -278,8 +282,8 @@ RLE coordinates, exact/equivalent-encoding duplicate handling, first-row retenti
 partial overlaps, original preservation, viewer callbacks, grouped membership,
 immutable-source checks, protected test reservation, joint augmentation geometry,
 crop/overlap/empty/padding behavior, RNG independence, lossless roundtrips,
-run-isolation/budget/tampering rejection, and live widget callbacks. There are 32
-tests, including 17 augmentation tests. They do not prove
+run-isolation/budget/tampering rejection, and live widget callbacks. There are 43
+tests, including 17 augmentation tests and 11 training/teaching-source tests. They do not prove
 biological annotation accuracy or segmentation quality.
 
 ## Reference policy and grouped assignments
@@ -376,3 +380,143 @@ current evidence. Historical setup and monolithic-notebook evidence remains unde
 `data/setup/`, `data/ground_truth/`, and their `pre-dedup/` subdirectories; old split
 bundles/source snapshots are retained. No data is committed. Technical checks do
 not certify every biological boundary or annotation completeness.
+
+
+## Learn the model, training and MLflow work blocks
+
+Install the locked dependencies with `uv sync --locked` and use the registered
+project kernel. The Python pin remains 3.14.10; MLflow 3.19.0 and Matplotlib 3.11.2
+were added for actual local tracking and diagnostic curves. MLflow's resolution
+selects python-dateutil 2.9.0.post0. Actual installed compatibility, native strict
+MPS fixture evidence and source identities are under `data/checks/milestone4/`.
+The provenance package list now includes torch and mlflow; older recorded source/
+environment snapshots retain their original bytes rather than being rewritten.
+
+Read 04–06 in order for the educational path. Notebook 04 directly constructs the
+actual `DoubleConv`/`UNet`, creates a synthetic tensor on MPS, calls the model and
+inspects shapes/parameters/state. Notebook 05 needs no prior notebook memory:
+its source excerpts expose the real loss, optimizer update, validation and
+checkpoint operations. Notebook 06 receives explicit run IDs and reads the two
+existing fits. Markdown excerpts are verified against canonical Python source;
+no executable model/trainer is duplicated in notebook cells.
+
+Run the model fixture in a fresh kernel (no real-data fit):
+
+```sh
+uv run --locked python -c 'from scripts.unet import execute_model_notebook; print(execute_model_notebook())'
+```
+
+The producing training command is:
+
+```sh
+uv run --locked python -c 'from scripts.training import execute_training_notebook; print(execute_training_notebook())'
+```
+
+This executes notebook 05 once and consumes **two planned real-data fits** in the
+one durable package ledger, `data/checks/milestone4/budget.json`. It is not a
+read-only check. Existing planned attempts and existing notebook evidence are
+preserved/rejected; do not reset the ledger or relabel paths to repeat them.
+The local evidence already contains those fits. Use the readback command below
+instead of rerunning training here. The teaching inspection call
+`inspect_training_data()` also consumes preparation allowance: it first requires
+60 seconds aggregate remaining, then durably records actual elapsed time even on
+failure. Original verification refreshes the input-status report. Insufficient
+allowance rejects before source access; a cap overrun is saved then raises.
+ A fresh authorized reproduction needs the
+same manually provisioned/prepared inputs and an unused package allowance.
+
+The tiny fit uses one middle-count saved train/validation original per cell type,
+6 original/variant train examples per epoch, 6 epochs/36 updates. Calibration uses
+four train/two validation originals per type, 24 train examples per epoch,
+2 epochs/48 updates. Selection is metadata-based, never quality-based. Every train
+source gets one freshly generated run-owned variant; each original/variant is
+used once per epoch at equal weight. The fixed variant is reused only within its
+own run. Validation is original-only. The first declared update is separately
+timed warm-up, counted within the fixed schedule. The third fit remains reserved
+for diagnosed failure/necessary correction, not an automatic comparison.
+
+Both fits use original-resolution grayscale images, four U-Net levels/base width
+16, one foreground logit, union targets, batch size 1, float32 MPS, AdamW
+lr=0.001/weight_decay=0.0001, and equal-weight valid-pixel BCE/soft Dice with
+smoothing 1. Thresholded foreground Dice/IoU use probability >=0.5 and image means;
+both-empty sets score 1. Original overlapping instance masks/CSV IDs remain intact.
+No fixed-test performance, split regeneration, CV/final fit or instance metric
+is accessed. The mild ordered recipe is horizontal/vertical flip, brightness
+and contrast, probability 0.5 each, delta [-0.05,0.05], factor [0.9,1.1], seed
+20261228. Seeds/settings are recorded without claiming final training repeatability.
+
+Read completed results and the remaining budget without fitting:
+
+```sh
+uv run --locked python -c 'from scripts.training import training_results; print(training_results())'
+uv run --locked python -c 'from scripts.testing import verify_training_data; print(verify_training_data(allow_missing=False))'
+```
+
+Each MLflow run ID owns `data/runs/milestone4/<run_id>/`: exact source bytes,
+configuration/subsets, copied original manifest/reference/split metadata, actual
+environment/hardware, fresh augmentation with draws/checksums, epoch orders,
+metric histories, best/last checkpoints, selected full-resolution probabilities,
+previews, curves and phase timing/memory observations. All outputs/stores/copies
+stay under ignored `data/`. The ledger counts attempts, training/preparation time,
+retained bytes and superseded checkpoint bytes; deletion cannot recover allowance.
+Caps are 3 fits, 600 training seconds per fit/1800 total, 900 preparation seconds
+per fit/2700 total and 10 GiB cumulative artifacts. Runs stop before a cap;
+interruption is incomplete evidence. No final epoch budget is selected.
+
+Replay a selected checkpoint in a **separate fresh project process**, replacing
+RUN_ID with a completed ID from `training_results()`:
+
+```sh
+uv run --locked python -c 'import sys; from scripts.training import verify_checkpoint_replay; print(verify_checkpoint_replay(sys.argv[1]))' RUN_ID
+```
+
+The selected best checkpoint uses strict lower validation loss; earlier epochs win
+exact ties. Replay strict-loads every state tensor and compares the recorded
+original-image probabilities on MPS using predeclared float32 atol=1e-5/rtol=1e-5.
+This verifies inference reconstruction, not independent retraining or exact resume.
+The default replay output already exists locally; preserve it and use a fresh
+`output_dir` only for a separately needed check.
+
+Run the tracking learning notebook in another fresh kernel using explicit IDs:
+
+```sh
+uv run --locked python -c 'import sys; from scripts.experiment_tracking import execute_tracking_notebook; print(execute_tracking_notebook(sys.argv[1:]))' TINY_RUN_ID CALIBRATION_RUN_ID
+```
+
+Notebook 06 searches actual runs, reads histories and downloads/reconstructs a
+logged checkpoint. It launches no fit. Existing readback/retrieval evidence is
+preserved; use a new `output_dir` if another justified inspection is required.
+The two purposes/subsets differ, so their scores are not a controlled quality
+comparison. Params, tags, metrics and artifacts expose choices, identities,
+observations and recoverable files; Git/uv/manifests retain their own roles.
+Logging a dataset ID alone does not preserve its bytes.
+
+MLflow writes directly to `data/mlflow/tracking.sqlite`, with artifact copies
+explicitly under `data/mlflow/artifacts/`; no UI server is needed to log. To inspect
+the existing runs on loopback only:
+
+```sh
+uv run --locked mlflow server --host 127.0.0.1 --port 5051 --backend-store-uri "sqlite:///$PWD/data/mlflow/tracking.sqlite" --default-artifact-root "file://$PWD/data/mlflow/artifacts" --no-serve-artifacts
+```
+
+Open `http://127.0.0.1:5051`, choose **milestone4-unet-learning**, compare the two
+runs' params/tags, open loss histories and inspect source/subsets/checkpoints and
+prediction artifacts. Stop the local server after inspection. The worker's initial CUA connection failure is preserved separately; the parent
+subsequently inspected the actual experiment/run/artifact/comparison views through
+CUA's in-app browser. `ui-check.json` records that successful recovery. Screenshots
+were emitted/visually inspected in the parent tool transcript; no saved local
+screenshot file is claimed. Fresh-kernel executed copies, probability replay,
+readback and integrity/check reports are under `data/checks/milestone4/`. The source notebooks remain unexecuted.
+Plan 004 records measured results and qualified later-epoch estimates separately
+from the future instance-evaluation and long-training assignments.
+
+
+The single milestone-4 completion review found two bounded API/guard defects,
+corrected in its one first correction pass: aggregate preparation now consistently
+includes teaching inspection, and the loss documents its required floating target
+(the dataset already converts the union to float32). The loss/data/model method
+is unchanged. Fresh Ruff/all **43** fixture tests and canonical-source checks
+are under `data/checks/milestone4/correction-r1-r2/`. The original 39-test/fresh-
+kernel/real-fit/checkpoint/UI evidence retains its reviewed source identity;
+notebook 05's corrected Markdown has unchanged executable cells and was not
+rerun. Plan 004 distinguishes the initial, reviewed and corrected checkpoints.

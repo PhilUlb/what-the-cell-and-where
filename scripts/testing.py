@@ -215,3 +215,20 @@ def verify_augmentation_data(run_dir=None, allow_missing=True):
         result = {**verify_augmentation_run(run_dir), "run_dir": str(run_dir)}
     _write_json(_CHECKS_DIR / "augmentation_data.json", result)
     return result
+
+
+def verify_training_data(allow_missing=True):
+    """Verify saved bounded training evidence without running an optimizer step.
+
+    ``allow_missing=True`` reports pending before notebook 05 has produced its
+    two planned fits; strict mode raises instead. Returns actual source/checkpoint
+    identities, sampling coverage, learning/finite checks and shared budget use.
+    Requires saved run metadata and files; mismatches propagate as errors rather
+    than resetting budget or repeating training. Writes only
+    data/checks/milestone4/training-readback.json. This readback is separate from
+    fresh-process checkpoint probability replay, actual UI inspection and final
+    training repeatability, and does not replace them.
+    """
+    from .helpers.training_verification_helper import verify_training_artifacts
+
+    return verify_training_artifacts(allow_missing)

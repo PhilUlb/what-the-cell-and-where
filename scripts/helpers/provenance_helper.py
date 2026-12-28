@@ -30,6 +30,13 @@ def source_identity():
         "python": platform.python_version(),
         "packages": {
             name: version(name)
-            for name in ("numpy", "Pillow", "scikit-learn", "ipywidgets")
+            for name in (
+                "numpy",
+                "Pillow",
+                "scikit-learn",
+                "ipywidgets",
+                "torch",
+                "mlflow",
+            )
         },
     }

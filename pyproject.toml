@@ -4,6 +4,8 @@ version = "0.0.0"
 requires-python = ">=3.12,<3.16"
 dependencies = [
     "ipywidgets>=8.1.9",
+    "matplotlib>=3.11.2",
+    "mlflow>=3.19.0",
     "numpy>=2.5.5",
     "pillow>=13.0.0",
     "scikit-learn>=1.10.0",

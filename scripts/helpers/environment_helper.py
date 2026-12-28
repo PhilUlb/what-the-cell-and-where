@@ -31,6 +31,7 @@ def check_environment(output_dir=CHECKS_DIR):
             name: version(name)
             for name in (
                 "torch",
+                "mlflow",
                 "numpy",
                 "Pillow",
                 "nbclient",

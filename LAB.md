@@ -57,13 +57,11 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- Milestone 3 implementation and its single review/correction are complete.
-  The user has now assigned **planning only** for milestone 4 under
-  [plan 004](plans/004-pytorch-unet-mlflow-and-training.md), emphasizing learning
-  PyTorch implementation and effective MLflow use. The initial supervision,
-  augmentation/sampling, whole-image approach, and short-run limits are confirmed
-  below. No milestone-4 implementation, setup, training, or publication is
-  authorized by this planning assignment.
+- Milestones 3 and 4, including their single completion reviews/corrections,
+  are complete. [Plan 004](plans/004-pytorch-unet-mlflow-and-training.md) records
+  the learning notebooks and two bounded training fits; the third fit remains
+  reserved. The user subsequently authorized committing milestone 4 and pushing
+  it to `codex/refactor/dev`, with no PR or merge.
 
 ### Decisions, assumptions, and open points
 
@@ -81,7 +79,8 @@ of whether adjacent cells can be separated adequately.
   epoch budget. Milestone 3 delivers augmentation without depending on a model,
   trainer, or MLflow. Every later training run uses a configured augmentation
   recipe; an unaugmented training stage/baseline is not part of the roadmap.
-  No calibration or model training is currently assigned.
+  Milestone 4 now measures the short calibration below; no longer fit or final
+  schedule is assigned.
 - **Confirmed data provisioning:** readers download the original files manually
   from the official Kaggle competition page using their own accounts. The user
   supplied the complete unpacked directory tree under `data/raw/sartorius/` and
@@ -156,8 +155,8 @@ of whether adjacent cells can be separated adequately.
   Milestone 3 is detailed in
   [plan 003](plans/003-data-augmentation.md); package IDs are independent of
   milestone numbers. Milestone 4 is now detailed in
-  [plan 004](plans/004-pytorch-unet-mlflow-and-training.md); execution remains
-  unassigned.
+  [plan 004](plans/004-pytorch-unet-mlflow-and-training.md); the subsequently
+  authorized bounded implementation/evidence is recorded at the current checkpoint.
 - **Confirmed augmentation scope:** provide optional horizontal/vertical flips,
   right-angle rotations, brightness, contrast, gamma, Gaussian noise, mild Gaussian
   blur, scaling, elastic deformation, and cropping. Later training configuration
@@ -209,9 +208,10 @@ does not authorize execution. Milestone 1 is detailed in
 [plan 001](plans/001-environment-and-data.md), and milestone 2 is complete under
 [plan 002](plans/002-inventory-splits-and-ground-truth.md), including the requested
 review and one improvement round. Milestone 3 has
-[plan 003](plans/003-data-augmentation.md). Milestone 4 is planned in
-[plan 004](plans/004-pytorch-unet-mlflow-and-training.md), with implementation and
-training explicitly unassigned. Milestones 5–7 remain coarse until selected.
+[plan 003](plans/003-data-augmentation.md). Milestone 4 is complete under
+[plan 004](plans/004-pytorch-unet-mlflow-and-training.md), including its bounded
+experiments, single completion review and first correction pass. Milestones 5–7
+remain coarse until selected.
 
 1. **Environment and original data available.** Complete the existing uv setup
    with the dependencies actually needed, verify Python/PyTorch/backend
@@ -263,7 +263,8 @@ training explicitly unassigned. Milestones 5–7 remain coarse until selected.
    notebooks expose actual model, training, and tracking source with annotations,
    executable examples, and observed outputs. The two learning goals are completion
    criteria alongside the technical evidence. Scope and short-run limits are in
-   [plan 004](plans/004-pytorch-unet-mlflow-and-training.md); only planning is assigned.
+   [plan 004](plans/004-pytorch-unet-mlflow-and-training.md); its implementation/evidence
+   and C1–C8 support are recorded in the current checkpoint.
 5. **Instance separation and evaluation ready.** Add a simple separation method,
    checked competition-metric calculation, one inexpensive comparison method,
    and overlays of ground truth versus predicted instances. Completion evidence:
@@ -490,21 +491,89 @@ The revised seven-milestone roadmap is accepted. **Milestones 1–3 are complete
 milestone 3's sole review finding was resolved in the authorized single
 correction pass.**
 
-**Milestone 4 is planned, not started.** The user accepted the four technical
-recommendations and requested a learning-oriented plan for PyTorch implementation
-and MLflow. [Plan 004](plans/004-pytorch-unet-mlflow-and-training.md) records three
-future learning notebooks, directly readable canonical code, an importable
-single-file model, the first recipe/sampling policy, bounded technical fits,
-completion checks, and stop conditions. No model/notebook implementation,
-dependency installation, MLflow setup, training, or new experiment evidence has
-been created. Implementation and training remain unassigned. The user subsequently
-authorized a documentation-only commit and push to `codex/refactor/dev`, with no PR.
+**Milestone 4 is complete within its declared technical scope, including exactly
+one independent completion review and its single first correction pass.**
+[Plan 004](plans/004-pytorch-unet-mlflow-and-training.md#single-first-correction-pass-for-r1-and-r2--2026-12-28)
+records review findings/dispositions, corrected behavior and evidence. R1 restored
+aggregate preparation accounting/preflight, including teaching inspection and
+failed work; R2 accurately documents the existing float32-target loss contract.
+Both findings are corrected and verified. Current source identity is
+`89156fcc0223e34a3bea105f27f1391e10bee31c413b9f782d22761c7043625f`;
+initial/reviewed source `025ac860...`, original runs/replays/notebooks and raw
+review records remain historical evidence from the implementation handoff on
+HEAD `5b09a32`.
+Fresh correction Ruff/all **43** fixture tests and 16 excerpt-fidelity checks
+pass. Notebook 05 changed Markdown/doc excerpts only; its executable cells,
+model/loss/update/checkpoint/fit-loop behavior remain unchanged. No real-data fit,
+notebook/UI rerun or second review occurred; actual ledger time/counts remain
+2 fits, 12.235131 s training, 31.085271 s preparation. The third fit stays reserved.
+The implementation/review/correction phases made no Git mutations. The user
+subsequently authorized committing and pushing milestone 4 to `codex/refactor/dev`,
+with no PR or merge.
+
+The three new learning notebooks expose the complete real PyTorch model,
+optimization/validation/checkpoint and manual MLflow code in 16 verified static
+excerpts, with direct model/tensor exercises and actual outputs. Fresh 04/05/06
+kernels passed 5/6/4 ordered cells; updated 02 passed 8, including Ruff/all **39**
+fixture tests, actual MPS arithmetic and original/reference/split replay. All
+72 protected current-reference/archive hashes and the prior 19-file baseline
+match; all data is ignored and source notebooks stay unexecuted.
+
+Tiny run `750383cf6b304c6daa4004e9e9cc26ef` completed 36 updates on 3 originals +
+3 variants; fixed-set loss decreased **0.742539→0.645987**. Calibration run
+`677cc6573fd847f2aae9c2bb673bd8ec` completed 48 updates on 12+12 train examples.
+Every update had finite gradients and changed weights. Final thresholded semantic
+Dice/IoU are **0.0 overall/by type**; the three saved validation outputs per fit
+are empty at threshold 0.5. This establishes a limited technical learning path,
+not useful segmentation quality or instance separation. Both fresh-process MPS
+checkpoint replays restored exact weights and probability maps (max error 0.0).
+MLflow readback/histories and actual artifact retrieval/reconstruction passed.
+
+The one ledger `data/checks/milestone4/budget.json` records **2/3 fits consumed**,
+12.235 s training and 31.085 s preparation including the teaching preflight; the
+third fit is reserved for diagnosed necessary work. Cumulative artifact use is
+about 0.47 GiB including superseded checkpoint bytes; exact use is recorded in
+`final-integrity.json`/the ledger. Calibration suggests roughly 88.49 s baseline,
+76.74–76.90 s CV, 104.49 s full-development per epoch, using two train examples
+per source, with explicit cache/thermal/loading/overhead/memory limitations.
+These are extrapolations from a short subset, not measured full-data runtimes or
+selected final schedules. No fixed-test performance, CV/final fit or recipe search
+was accessed.
+
+The initial worker CUA connection failed/hung and remains recorded separately.
+The parent then inspected the actual rendered MLflow experiment/run/metric/tag/
+artifact views and two-run comparison through the enabled in-app browser;
+`data/checks/milestone4/ui-check.json` records the successful recovery. Screenshots
+were emitted/visually inspected in the parent's tool transcript; no saved local
+screenshot file is claimed. The temporary tab and loopback server were closed.
+This was integration/UI verification, separate from the formal completion review.
+The [independent review](plans/004-pytorch-unet-mlflow-and-training.md#independent-completion-review--2026-12-28)
+assessed the frozen actual tree and preserved its diff, source/test hashes and
+evidence under `data/checks/milestone4/review/`. Independent original/protected-file,
+source/config/checkpoint, sample-order, SQLite-history, notebook/excerpt and ignore
+checks passed. Existing matching Ruff/39-test, MPS, fresh-kernel, checkpoint replay
+and parent-observed UI evidence was reused. No new real-data step or fit occurred.
+
+The review found R1/P2: preparation remaining-time checks omit already-accounted
+teaching time, and teaching inspection can exceed the aggregate cap without
+error while its public docstring omits the ledger write. R2/P3: the loss docstring
+advertises boolean targets that BCE rejects; actual datasets/fit targets are
+float32. Isolated synthetic fixtures reproduce both issues. Existing costs/results
+remain valid and no reserve fit was warranted. The coordinator subsequently
+assigned the single focused correction pass recorded above; the review itself
+performed no repair. No second review or later milestone is assigned. Earlier
+planning/M3 checkpoints below remain historical.
+
 
 The current
 user-facing work blocks are [01_data_preparation.ipynb](01_data_preparation.ipynb)
-and [02_tests.ipynb](02_tests.ipynb), now joined by
-[03_data_augmentation.ipynb](03_data_augmentation.ipynb), backed by
-`scripts/data_preparation.py`, `scripts/testing.py`, and `scripts/data_augmentation.py`.
+and [02_tests.ipynb](02_tests.ipynb), plus
+[03_data_augmentation.ipynb](03_data_augmentation.ipynb),
+[04_pytorch_unet.ipynb](04_pytorch_unet.ipynb),
+[05_training.ipynb](05_training.ipynb) and [06_mlflow.ipynb](06_mlflow.ipynb),
+backed respectively by `scripts/data_preparation.py`, `scripts/testing.py`,
+`scripts/data_augmentation.py`, `scripts/unet.py`, `scripts/training.py` and
+`scripts/experiment_tracking.py`.
 Production implementations
 are grouped in thematic `scripts/helpers/*_helper.py` files; the former root
 Python files and combined notebook are superseded without forwarding shims.
@@ -682,12 +751,21 @@ milestone-4 scope changed. Publication remains the coordinator's responsibility.
   32 current tests and the visual notebook/live controls are supported by the
   linked checkpoints. No model or MLflow implementation is included.
 
+- [004 — PyTorch, MLflow and short training](plans/004-pytorch-unet-mlflow-and-training.md):
+  implementation/C1–C9 complete, including actual rendered MLflow UI and the
+  single review/correction. R1/P2 preparation-cap accounting and R2/P3 loss-target
+  documentation findings are corrected and verified. Three code-visible learning notebooks, two
+  bounded real-data fits, exact independent checkpoint inference, local tracking
+  readback/retrieval, all 43 current tests and unchanged fresh-kernel evidence are supported. The third fit
+  is reserved; no instance score or final training is established.
+
 ## Current setup
 
 - Installed skills: `lab-initialize`, `lab-plan`, `lab-work`, `lab-review`, and
   `lab-lessons-learned`, under `.agents/skills/`.
 - Python 3.14.10, PyTorch 2.16.0, NumPy 2.5.5, Pillow 13.0.0, scikit-learn 1.10.0,
-  ipywidgets 8.1.9, and JupyterLab 4.7.0, locked by uv.
+  ipywidgets 8.1.9, JupyterLab 4.7.0, MLflow 3.19.0 and Matplotlib 3.11.2, locked
+  by uv.
   Kernel `what-the-cell-uv` is registered under
   `.venv`. See [README.md](README.md) for setup, manual input placement, and the
   current preparation/test reproduction commands; actual package/hardware/source
