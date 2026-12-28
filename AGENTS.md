@@ -34,10 +34,44 @@ or hide processing logic and mutable execution state in notebook cells. The
 notebook should be a readable front end to the Python implementation.
 Apply the same separation using appropriate modules for a user-requested language.
 
-Keep this boundary small: a notebook and one `.py` module can be sufficient.
-Public functions do not require a separate API layer, service, package, or class
-hierarchy. Add notebook dependencies with uv when actually creating or running
-the notebook; bootstrap alone does not install them or create placeholder files.
+## Notebook work blocks and Python module organization
+
+Each distinct user-facing work block has its own notebook. The current blocks
+are `01_data_preparation.ipynb` (data preparation, focused exploratory analysis,
+and splitting) and `02_tests.ipynb` (environment, implementation, and prepared-data
+checks). A notebook represents a coherent work block; individual parameter sets,
+CV folds, or repetitions do not require duplicate notebooks.
+
+Keep production Python code under the root-level `scripts/` directory, rather
+than in root-level `.py` files. Each notebook has one associated, thematically
+named public Python module in `scripts/`, containing the project functions users
+call from that notebook. Public functions for a work block stay together in that
+module. Notebook cells import those public entry points, provide parameters,
+call them, and display their results.
+
+Every public entry point must have a substantive English docstring explaining
+its purpose, parameters and defaults, return value, relevant errors and
+prerequisites, and material side effects such as files created or preserved.
+Document only behavior that actually exists; add examples where they clarify
+normal use. A one-line restatement of the function name is insufficient for a
+workflow entry point.
+
+Move project functions used only by the public modules or other implementation
+functions into `scripts/helpers/`, clustered by responsibility in meaningful
+`<topic>_helper.py` modules. Share helpers across work blocks instead of copying
+them. Keep notebook-facing workflow functions separate from these implementation
+helpers, and avoid circular imports between the two layers. Test definitions
+remain in `tests/`; the tests notebook calls its associated public module to run
+them and display actual results, rather than redefining tests in notebook cells.
+
+The exact file/folder layout may evolve when later work such as training,
+evaluation, or MLflow gives a concrete reason. The fixed principles are separate
+work-block notebooks, thematically grouped notebook-facing entry points in their
+associated scripts, useful public docstrings, and separately imported internal
+helpers. Create additional modules only for current responsibilities; do not
+create placeholder notebooks/helpers for future milestones or a generic framework.
+Add notebook dependencies with uv when actually creating or running notebooks;
+bootstrap alone does not install them or create placeholder files.
 
 ## Assignment and collaboration
 

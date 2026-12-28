@@ -10,7 +10,8 @@ from zipfile import ZipFile
 
 from PIL import Image
 
-from lab_setup import SETUP_DIR, MissingInputsError, verify_original_inputs
+from scripts.helpers.input_helper import MissingInputsError, verify_original_inputs
+from scripts.helpers.path_helper import SETUP_DIR
 
 
 class OriginalInputChecks(unittest.TestCase):

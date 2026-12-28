@@ -1,139 +1,22 @@
-"""Verify the local environment and manually supplied Sartorius inputs."""
+"""Validate manually supplied original inputs without replacing their identity."""
 
 import csv
 import hashlib
 import json
-import os
-import platform
 import shutil
-import subprocess
-import sys
 import tempfile
 from datetime import UTC, datetime
-from importlib.metadata import version
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 from PIL import Image
 
-LAB_ROOT = Path(__file__).resolve().parent
-RAW_DIR = LAB_ROOT / "data/raw/sartorius"
-PREPARED_DIR = LAB_ROOT / "data/inputs/sartorius"
-SETUP_DIR = LAB_ROOT / "data/setup"
-KERNEL_NAME = "what-the-cell-uv"
-DATA_URL = (
-    "https://www.kaggle.com/competitions/sartorius-cell-instance-segmentation/data"
-)
+from .io_helper import _entry, _label, _sha256, _write_json
+from .path_helper import DATA_URL, PREPARED_DIR, RAW_DIR, SETUP_DIR
 
 
 class MissingInputsError(FileNotFoundError):
     """The manually downloaded inputs are not available yet."""
-
-
-def _write_json(path, value):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
-
-
-def _sha256(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
-def _label(path):
-    return str(path.relative_to(LAB_ROOT) if path.is_relative_to(LAB_ROOT) else path)
-
-
-def _entry(path, name):
-    return {"path": name, "size_bytes": path.stat().st_size, "sha256": _sha256(path)}
-
-
-def check_environment(output_dir=SETUP_DIR):
-    """Check this Lab's interpreter and actual MPS arithmetic, saving evidence."""
-    import numpy as np
-    import torch
-
-    report = {
-        "checked_at": datetime.now(UTC).isoformat(),
-        "status": "checking",
-        "python": platform.python_version(),
-        "executable": sys.executable,
-        "prefix": sys.prefix,
-        "working_directory": str(Path.cwd()),
-        "platform": platform.platform(),
-        "machine": platform.machine(),
-        "packages": {
-            name: version(name)
-            for name in (
-                "torch",
-                "numpy",
-                "Pillow",
-                "nbclient",
-                "nbformat",
-                "ipykernel",
-                "jupyter-client",
-                "ruff",
-                "ipywidgets",
-                "scikit-learn",
-                "jupyterlab",
-            )
-        },
-        "source_files": {
-            name: _sha256(LAB_ROOT / name)
-            for name in (
-                ".python-version",
-                "pyproject.toml",
-                "uv.lock",
-                "lab_setup.py",
-                "lab_data.py",
-                "lab.ipynb",
-            )
-        },
-        "mps": {
-            "built": torch.backends.mps.is_built(),
-            "available": torch.backends.mps.is_available(),
-            "fallback_environment": os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK"),
-        },
-    }
-    try:
-        if Path(sys.prefix).resolve() != (LAB_ROOT / ".venv").resolve():
-            raise RuntimeError(
-                "Run from this Lab's uv environment, not another Python."
-            )
-        if (
-            platform.python_version()
-            != (LAB_ROOT / ".python-version").read_text().strip()
-        ):
-            raise RuntimeError("The running Python does not match .python-version.")
-        report["hardware"] = {
-            key: subprocess.check_output(["sysctl", "-n", key], text=True).strip()
-            for key in ("machdep.cpu.brand_string", "hw.memsize")
-        }
-        if not report["mps"]["available"]:
-            raise RuntimeError("MPS is unavailable; a CPU import is not an MPS check.")
-        x = torch.from_numpy(np.array([1.0, 2.0, 3.0], dtype=np.float32))
-        x = x.to("mps").requires_grad_()
-        result = x.square().sum()
-        result.backward()
-        torch.mps.synchronize()
-        torch.testing.assert_close(result.cpu(), torch.tensor(14.0), rtol=0, atol=0)
-        torch.testing.assert_close(
-            x.grad.cpu(), torch.tensor([2.0, 4.0, 6.0]), rtol=0, atol=0
-        )
-        np.testing.assert_array_equal(x.grad.cpu().numpy(), [2.0, 4.0, 6.0])
-        report["mps"].update(
-            device=str(result.device),
-            dtype=str(result.dtype),
-            result=result.item(),
-            gradient=x.grad.cpu().tolist(),
-        )
-        report["status"] = "passed"
-    except Exception as error:
-        report.update(status="failed", error=f"{type(error).__name__}: {error}")
-        raise
-    finally:
-        _write_json(Path(output_dir) / "environment.json", report)
-    return report
 
 
 def _copy_unchanged(stream, target):
@@ -344,61 +227,3 @@ def verify_original_inputs(
         raise
     _write_json(status_path, status)
     return status
-
-
-def execute_setup_notebook(allow_missing_inputs=False, *, include_data=False):
-    """Run setup or full data validation in a fresh kernel, saving failure evidence."""
-    import nbformat
-    from jupyter_client.kernelspec import KernelSpecManager
-    from nbclient import NotebookClient
-
-    spec = KernelSpecManager().get_kernel_spec(KERNEL_NAME)
-    expected_prefix = LAB_ROOT / ".venv"
-    if not Path(spec.resource_dir).is_relative_to(expected_prefix):
-        raise RuntimeError("The setup kernel must be installed under this Lab's .venv.")
-    if Path(spec.argv[0]).parent != expected_prefix / "bin":
-        raise RuntimeError("The kernel does not launch this Lab's interpreter.")
-    notebook = nbformat.read(LAB_ROOT / "lab.ipynb", as_version=4)
-    parameters = [
-        cell
-        for cell in notebook.cells
-        if "setup-parameters" in cell.metadata.get("tags", [])
-    ]
-    if len(parameters) != 1:
-        raise ValueError("Expected one explicit setup-parameters cell.")
-    if include_data and allow_missing_inputs:
-        raise ValueError("Full data validation requires the original inputs.")
-    evidence_dir = LAB_ROOT / "data/ground_truth" if include_data else SETUP_DIR
-    parameters[0].source = (
-        f"allow_missing_inputs = {bool(allow_missing_inputs)!r}\n"
-        f"environment_output_dir = {str(evidence_dir)!r}"
-    )
-    if not include_data:
-        notebook.cells = [
-            cell
-            for cell in notebook.cells
-            if "milestone-2" not in cell.metadata.get("tags", [])
-        ]
-    output = evidence_dir / (
-        "environment.executed.ipynb" if allow_missing_inputs else "lab.executed.ipynb"
-    )
-    output.parent.mkdir(parents=True, exist_ok=True)
-    client = NotebookClient(
-        notebook,
-        kernel_name=KERNEL_NAME,
-        timeout=600,
-        allow_errors=False,
-        resources={"metadata": {"path": str(LAB_ROOT)}},
-        ipython_hist_file=":memory:",
-    )
-    try:
-        client.execute(
-            cwd=str(LAB_ROOT),
-            env={**os.environ, "IPYTHONDIR": str(SETUP_DIR / "ipython")},
-        )
-    finally:
-        nbformat.write(notebook, output)
-    return {
-        "executed_notebook": _label(output),
-        "inputs": json.loads((SETUP_DIR / "input_status.json").read_text()),
-    }

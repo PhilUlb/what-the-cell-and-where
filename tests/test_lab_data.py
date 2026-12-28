@@ -10,18 +10,17 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from lab_data import (
-    DATA_ROOT,
+from scripts.helpers.annotation_helper import (
     METADATA_FIELDS,
     build_inventory,
-    check_assignments,
-    create_mask_viewer,
-    create_splits,
     decode_rle,
-    load_split,
     read_annotations,
-    render_overlay,
 )
+from scripts.helpers.partition_helper import check_assignments
+from scripts.helpers.path_helper import DATA_ROOT
+from scripts.helpers.split_helper import create_splits
+from scripts.helpers.split_storage_helper import load_split
+from scripts.helpers.visualization_helper import create_mask_viewer, render_overlay
 
 
 class AnnotationChecks(unittest.TestCase):

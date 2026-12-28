@@ -1,7 +1,10 @@
 # 002 — Inventory, splits, and interactive ground truth
 
-Status: complete, including the user-assigned exact-deduplication revision and
-notebook explanation of both data peculiarities. The initial implementation was
+Status: complete, including the user-assigned separate-notebook/module revision.
+Both current work blocks passed in fresh kernels. The current structure section
+at the end owns the layout and final source/split IDs; earlier module commands
+and reviews remain historical evidence. Exact deduplication and the notebook
+explanation of both data peculiarities are preserved. The initial implementation was
 delivered as `29e3d45`; its historical review/evidence below describes the
 pre-dedup state. The final section owns the revised evidence and annotation
 policy. Original inputs and fixed test membership are preserved.
@@ -543,3 +546,133 @@ callbacks are covered by the focused tests and fresh notebook. Acquisition-time
 and annotation-export explanations remain explicitly limited. No model training
 or new dependency was introduced. The revision is delivered on the established
 `codex/refactor/dev` workflow; no new PR/merge is implied.
+
+
+## User revision — separate notebooks and themed Python modules
+
+After [PR #4](https://github.com/PhilUlb/what-the-cell-and-where/pull/4) merged the
+existing implementation into `codex/refactor/integrate` (merge
+`46c7e9c43560cc93f5ebf416c75af75bcb6a0d42`), the user requested one notebook per
+current work block, a corresponding public Python module per notebook, substantive
+public docstrings, and separately imported thematic helpers. The parent recorded
+the lasting rule in root `AGENTS.md`; `lab-work` remains the general execution
+skill. This is a structure/clarity refactor of existing behavior, not an assignment
+to implement later training or MLflow milestones. Earlier sections retain their
+reviewed states and historical commands; current reproduction uses the paths below.
+
+| Current surface | Responsibility |
+| --- | --- |
+| `01_data_preparation.ipynb` | Original-input preparation, focused findings, deduplication, grouped splits, related-view evidence, and interactive masks |
+| `scripts/data_preparation.py` | The first notebook's five public entry points: `prepare_data`, `data_summary`, `create_mask_viewer`, `related_image_example`, and `execute_preparation_notebook` |
+| `02_tests.ipynb` | Actual environment/MPS, Ruff/unit, original-byte, and prepared-data replay checks |
+| `scripts/testing.py` | The second notebook's five public entry points: `check_environment`, `check_original_inputs`, `run_implementation_checks`, `verify_prepared_data`, and `execute_tests_notebook` |
+| `scripts/helpers/` | Shared implementations for inputs, environment, annotations, partition checks, split persistence/generation, visualization, prepared-data replay, provenance/I/O, and notebook/test execution |
+| `tests/` | Existing meaningful unittest definitions with imports adapted to the reorganized implementation |
+
+Public modules define their own notebook-facing functions, with purpose,
+parameters/defaults, return values, prerequisite/error behavior, and material
+file/preservation side effects in English docstrings. Helpers remain behind the
+public modules and import no notebook-facing module, avoiding circular layers.
+Existing implementation is divided into cohesive helper modules rather than moved
+into one large helper file. No dependency or generic registry/framework was added.
+Production Python files now live under `scripts/`; root `lab_data.py`,
+`lab_setup.py`, and monolithic `lab.ipynb` were superseded, with no root forwarding
+shims. Both current notebooks stay at the root for ordinary project imports.
+
+All original behavior remains in scope: unchanged original input identity,
+73,470 retained instances plus 115 removed original-row mappings, partial-overlap
+preservation, all 606 original images, the protected 97-image test set, grouped
+baseline/CV/final membership, and the same interactive controls. The first
+notebook retains the exact-mask example and its treatment plus the related/shifted
+image pair and cautious acquisition interpretation. The tests notebook calls real
+Python checks instead of defining tests or printing fabricated pass summaries.
+
+Actual source snapshots now cover both current notebooks and every production
+module/helper plus pin/lock metadata. Source/module relocation changes provenance
+and bundle IDs; membership CSV bytes, original manifest, and frozen test reference
+must remain unchanged. Notebook execution is shared internally but each public
+runner belongs to its notebook's associated script. Fresh kernels run in order
+from the Lab root and save output/failure evidence separately:
+
+```sh
+uv run --locked python -c 'from scripts.data_preparation import execute_preparation_notebook; execute_preparation_notebook()'
+uv run --locked python -c 'from scripts.testing import execute_tests_notebook; execute_tests_notebook()'
+```
+
+Preparation evidence goes to
+`data/ground_truth/01_data_preparation.executed.ipynb` and its execution JSON.
+Verification evidence goes to `data/checks/02_tests.executed.ipynb`, its execution
+JSON, and separate actual environment/implementation/prepared-data reports.
+Historical executed notebooks and immutable source/split bundles are preserved.
+The README documents setup, direct public APIs, strict defaults, and explicit
+pending-input test mode. Pending data is not reported as successful preparation.
+
+Structural checks verified a single associated project import per notebook,
+no notebook implementation definitions/outputs, substantive public entry-point
+docstrings, and no root production `.py` files. Ruff lint/format and the adapted
+15-test suite pass. Both work blocks passed once in fresh kernels: preparation
+executed five code cells in order; the tests notebook executed six. The latter
+actually ran MPS forward/backward arithmetic, all three lint/format/unittest
+subprocesses, original-byte verification, and prepared-reference/provenance/split
+replay. Current source fingerprints match the actual files; source notebooks
+remain unexecuted. No dependency or interpreter changed.
+
+Preservation checks against `data/structure-refactor/parent-baseline.json` confirm
+unchanged raw CSV, established input manifest, and protected test-reference bytes;
+input identity remains
+`c51ee5e12fd963f7b53f4369707a2b90ff05315256379fe818896371c3600e38`.
+The retained instance count is 73,470 with 115 removed records, all 606 images
+remain, inventory content identity is unchanged, and every baseline/CV/final
+assignment CSV is byte-identical to its prior version. Thus the original
+411/98/97 baseline, three CV contexts, and 509-image final training context are
+preserved. Only code/notebook provenance and resulting bundle IDs changed.
+
+Current aggregate source identity:
+`a3e9ce85192cc07d940cacfadb9e928c06dc83a73fe8ccbb30650e35ba7e67ad`.
+
+| Purpose | Current split ID |
+| --- | --- |
+| Baseline holdout | `3db0232a278e0105b3411933eac64e98d3255ce1995f6510d6d02b6798ce805a` |
+| Three-fold grouped CV | `fb782914656be7459cf7651e2707f806df9bf62f39fc65fa4f15cd8b5f53be09` |
+| Full-development final fit | `82cc7bf0dfa8cb8196b5843de3a68e8e8c63ff81d94708bd2b7b9a78cdfc5b2b` |
+
+Evidence: `data/structure-refactor/structure-checks.json`,
+`preservation-checks.json`, and `execution-checks.json`, plus each notebook's
+executed copy/execution report and the actual check reports under `data/checks/`.
+All are within the effectively ignored data root. No data is tracked. The live
+rendering/slider callback function ASTs are unchanged from the prior verified
+version, and the adapted functional tests exercise the moved callbacks and
+correct deduplicated counts. Prior live-browser evidence is reused; no claim of
+a new live GUI run is made. Current headless widget creation succeeded in the
+fresh preparation kernel. No model or CV training, MLflow setup, or future
+notebook/helper placeholder was introduced.
+
+No Git commits, pushes, merges, original-data changes, or archive changes were
+made by the implementation subagent. The parent owns the lasting rules, living
+brief, final integration review, and any Git publication. A successful notebook
+execution or synthetic check is not a segmentation-quality finding.
+
+
+### Parent integration assessment of the structure revision
+
+The parent applied the bounded `lab-review` assessment to the final associated
+APIs, substantive public docstrings, thematic helper responsibilities, notebook
+imports/definitions, actual execution reports, and data/reference/membership
+preservation. The reviewed source is
+`a3e9ce85192cc07d940cacfadb9e928c06dc83a73fe8ccbb30650e35ba7e67ad`.
+Direct inspection confirmed the public functions are defined in the associated
+module rather than merely re-exported, while notebook implementation definitions
+and root production `.py` files are absent. The parent checked every recorded
+source fingerprint and both ordered/error-free executed copies (five and six code
+cells), the actual 15-test result, and prepared-data replay. Independent byte
+checks against the parent's original baseline confirmed all fixed membership and
+input invariants. Evidence is `data/structure-refactor/parent-acceptance.json`.
+
+Outcome: **suitable for delivery**, with no further repair warranted. The single
+improvement assessment did not manufacture extra changes or repeat unchanged
+full executions. The recorded assessment is
+`data/structure-refactor/parent-review.json`. Live UI evidence was reused only
+for unchanged rendering/callback behavior. The user-requested initial assessment
+of later milestones was delivered in chat only, without future implementation
+or an additional saved architecture plan. The lasting rule is in `AGENTS.md`,
+and this existing package record documents the actual current restructuring.
