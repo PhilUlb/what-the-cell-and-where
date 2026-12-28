@@ -14,7 +14,8 @@ Include setup instructions, a small Python module containing the checks, and a
 notebook that calls those checks and displays their results. Do not include RLE
 mask decoding, overlays, exploratory analysis, splitting, preprocessing variants,
 U-Net implementation, model training, throughput benchmarking, MLflow setup, or
-the later experiment's reproduction command. These belong to milestones 2–6.
+the later experiment's reproduction command. These belong to milestones 2–7
+under the current roadmap, which now includes a dedicated augmentation milestone.
 
 Execution revision: the user selected the complete unpacked Kaggle directory
 tree under `data/raw/sartorius/` as the canonical input layout. The README and

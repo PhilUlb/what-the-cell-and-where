@@ -37,8 +37,11 @@ displays.
 
 This package covers focused input/annotation validation, grouping, split creation
 and persistence, and ground-truth visualization. Training infrastructure and
-MLflow belong to milestone 3; prediction separation and scoring belong to
-milestone 4. Crop generation, augmentation pipelines, broad EDA, alternative
+MLflow belong to milestone 3; configurable augmentation now belongs to the new
+milestone 4, and prediction separation and scoring move to milestone 5. This
+forward-scope numbering follows the user's seven-milestone rescope; the completed
+implementation, reviews, and addenda below retain their original history.
+Crop generation, augmentation pipelines, broad EDA, alternative
 labels, model training, and CV training runs are outside this package. This
 milestone prepares and checks the assignments needed for the agreed baseline,
 CV, and later full-development final training; it does not execute those runs.

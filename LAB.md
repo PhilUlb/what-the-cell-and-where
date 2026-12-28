@@ -49,21 +49,20 @@ of whether adjacent cells can be separated adequately.
   for the final baseline training run and a separate reproduction run. Overnight
   execution is acceptable. These are resource limits, not performance estimates
   or authorization to begin execution.
-- SIFT, Gaussian-filtering pipelines, and the previous broad EDA are largely
-  excluded from the initial scope. This does not exclude focused data validation
-  or prediction diagnostics needed to assess the experiment.
+- SIFT, broad filtering/feature-engineering pipelines, and the previous broad EDA
+  remain excluded from the initial scope. Mild Gaussian blur is included as one
+  optional augmentation in the new milestone 4, rather than a separate filtering
+  investigation. Focused data validation and prediction diagnostics remain in scope.
 - Keep the implementation proportionate to a portfolio-quality Lab; avoid
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment formalizes the two material milestone-2 follow-ups as
-  traceable addenda in plan 002: exact deduplication of derived annotations and
-  the separate-notebook/thematic-module restructuring. Record the lasting
-  material-change threshold and addendum requirements in `AGENTS.md`, exempting
-  minor non-material edits. Commit/push the documentation on `codex/refactor/dev`,
-  then create and merge its PR into `codex/refactor/integrate`. Existing behavior,
-  data, source notebooks, and verification evidence are unchanged; no experiment
-  or further implementation is assigned.
+- The present assignment inserts a dedicated data-augmentation milestone after
+  milestone 3 and renumbers the former milestones 4–6 to 5–7. Update this brief
+  and prepare the new milestone-4 plan, then commit/push the documentation on
+  `codex/refactor/dev` and create/merge its PR into `codex/refactor/integrate`.
+  This authorizes documentation and its publication only, not implementation,
+  dependency setup, augmentation generation, or training.
 
 ### Decisions, assumptions, and open points
 
@@ -77,8 +76,9 @@ of whether adjacent cells can be separated adequately.
   and per cell type. Only bounded diagnosis and fixing are warranted if the
   target is missed; an unresolved shortfall may be accepted as a limitation.
 - **Deferred to milestone 3:** measure throughput and memory with a short real-data
-  calibration before selecting an epoch budget. No training-speed calibration or
-  model training is authorized by the current milestone-2 assignment.
+  calibration before selecting an epoch budget. Milestone 3 establishes training
+  without stochastic augmentation; the dedicated augmentation implementation
+  belongs to milestone 4. No calibration or model training is currently assigned.
 - **Confirmed data provisioning:** readers download the original files manually
   from the official Kaggle competition page using their own accounts. The user
   supplied the complete unpacked directory tree under `data/raw/sartorius/` and
@@ -138,18 +138,47 @@ of whether adjacent cells can be separated adequately.
   rejects incompatible test-input/group/fraction/seed changes. Baseline, CV,
   and full-development final assignments are saved and reloadable. No model
   training is assigned or performed.
-- **Still deferred:** aggregate training resource budget and reference method;
-  exact instance-separation method; a concrete allowance for repeatability fixing.
-  Resolve these in their relevant future bounded assignments.
+- **Confirmed roadmap revision:** the user inserted milestone 4 for augmentation
+  capabilities, checks, and a dedicated visualization notebook. Former milestones
+  4/5/6 are now 5/6/7. This changes future scope, not the completed milestone-1/2
+  implementation or its reviewed history. Milestone 4 is detailed in
+  [plan 003](plans/003-data-augmentation.md); package IDs are independent of
+  milestone numbers, and no milestone-3 package plan exists yet.
+- **Confirmed augmentation scope:** provide optional horizontal/vertical flips,
+  right-angle rotations, brightness, contrast, gamma, Gaussian noise, mild Gaussian
+  blur, scaling, elastic deformation, and cropping. Later training configuration
+  selects the operations, order, probabilities, parameter ranges, seed, and finite
+  number of generated variants. No initial training recipe is selected now.
+- **Confirmed augmentation storage:** regenerate the selected finite augmented
+  image/mask set separately for each experiment run and retain it only in that
+  run's directory under `data/`, with provenance and realized parameters. Do not
+  implement a shared cache, reuse another run's augmented files, or materialize
+  the Cartesian product of possible settings/combinations. Reuse across runs and
+  the actual first-training selection are deferred. The concrete plan materializes
+  once per run; new per-epoch materialization is not an implicit requirement.
+- **Confirmed annotation/split boundary:** geometry transforms image and separate
+  instance masks together, preserving source-instance identity and partial
+  overlaps. Cropped visible fragments remain annotated; only empty masks are
+  removed. Training derivatives inherit the source image/group/fold/role. Validation
+  and test evaluation retain the agreed full-image reference; visualization of
+  development images does not add augmented validation examples to evaluation.
+- **Still deferred:** initial training augmentation selection and strengths,
+  variants per source image/original-versus-augmented sampling, aggregate training
+  and run-storage budgets, reference method, exact instance-separation method,
+  and a concrete allowance for repeatability fixing. Resolve these in their
+  relevant future bounded assignments. Milestone 3's other chat proposals remain
+  proposals until its own scope is agreed.
 
 ## Agreed milestones
 
-The user accepted all six milestones below. The roadmap does not authorize
+The user accepted the revised seven-milestone roadmap below. Inserting the new
+milestone 4 shifts the former milestones 4–6 to 5–7. The roadmap does not authorize
 execution. Milestone 1 is detailed in
 [plan 001](plans/001-environment-and-data.md), and milestone 2 is complete under
 [plan 002](plans/002-inventory-splits-and-ground-truth.md), including the requested
-review and one improvement round. Milestones 3–6 remain coarse until selected for
-planning or execution.
+review and one improvement round. The new milestone 4 has
+[plan 003](plans/003-data-augmentation.md). Milestones 3 and 5–7 remain coarse
+until selected for planning or execution.
 
 1. **Environment and original data available.** Complete the existing uv setup
    with the dependencies actually needed, verify Python/PyTorch/backend
@@ -174,14 +203,29 @@ planning or execution.
    local MLflow logging. Completion evidence: a short real-data training run,
    valid model outputs, a reloadable checkpoint, and traceable run configuration
    and training metrics. Calibrate throughput/memory here; do not begin final
-   overnight training.
-4. **Instance separation and evaluation ready.** Add a simple separation method,
+   overnight training. Use an augmentation-free data path; optional augmentation
+   implementation, visualization, and training-configuration integration belong
+   to milestone 4. Keep model-input preparation separate from augmentation.
+4. **Configurable data augmentation and visual verification.** Implement the
+   agreed optional augmentations, joint image/instance-mask geometry, explicit
+   crop/border handling, seeded composition, and finite per-run materialization.
+   Connect the selection to the existing training configuration, with an empty
+   selection preserving the milestone-3 path. Provide a dedicated notebook to
+   inspect originals, each operation, and selected compositions with instance
+   overlays and realized parameters. Completion evidence: focused contract checks,
+   real-data examples across all three cell types, verified run-local outputs and
+   replay, a training-data-path smoke check, and a fresh-kernel notebook execution.
+   Generate only the configured variants for the current run; no shared cache or
+   enumeration of all combinations. This milestone selects no first-training
+   recipe and performs no model training or quality comparison. Details are in
+   [plan 003](plans/003-data-augmentation.md).
+5. **Instance separation and evaluation ready.** Add a simple separation method,
    checked competition-metric calculation, one inexpensive comparison method,
    and overlays of ground truth versus predicted instances. Completion evidence:
    one short end-to-end real-data run from inputs to saved instance masks, scores,
    and MLflow artifacts; focused metric/annotation checks and validation-only
    parameter selection. Complete this before spending the long-training budget.
-5. **Baseline trained and evaluated.** Run the simple development holdout
+6. **Baseline trained and evaluated.** Run the simple development holdout
    baseline and three-fold grouped CV within a separately bounded development
    budget. Use development results to freeze a budget-compatible recipe and
    epoch/step schedule. Train a new final baseline from scratch on the entire
@@ -191,9 +235,10 @@ planning or execution.
    failure-case predictions. One baseline fit plus the three CV fits for one
    recipe means four initial development fits; additional recipe comparisons,
    final training, and reproduction need their own allowance. Bound experiment
-   count and aggregate compute before this work; no minimum model-quality score
-   is required.
-6. **Reproduction and readable handoff.** Repeat the frozen training recipe in a
+   count, augmentation recipe/variant count, and aggregate compute/storage before
+   this work; no minimum model-quality score is required. Account for selected
+   augmentation overhead when freezing the final training schedule.
+7. **Reproduction and readable handoff.** Repeat the frozen training recipe in a
    fresh process within the separate 8-hour ceiling, replay evaluation, and report
    the agreed repeatability differences. Bound any diagnosis/fixing allowance
    before attempting repairs; accept an unresolved numerical miss only as a
@@ -231,6 +276,11 @@ The agreed versioning direction is:
   dataset. This reduces retained data at the cost of regeneration time and depends
   on recoverable original inputs. Selectively retaining expensive-to-regenerate
   outputs may be useful later; no additional data-versioning tool is selected.
+- For augmentation specifically, generate a finite selected dataset anew inside
+  each experiment run and preserve its actual image/mask files, configuration,
+  input/split/source identities, source-row mappings, draws, and checksums there.
+  Another run regenerates its own files even with the same recipe/seed. There is
+  no shared augmentation cache or precomputed collection of every combination.
 
 MLflow's [dataset API](https://mlflow.org/docs/latest/api_reference/python_api/mlflow.data.html)
 records dataset identity/source metadata. Recording those references does not by
@@ -316,7 +366,10 @@ verified by execution.
 - **Controlled randomness:** seed model initialization, data ordering, stochastic
   augmentation, and all RNGs/workers actually used. Test supported deterministic
   execution settings and document any remaining nondeterminism. A seed alone is
-  not sufficient evidence of reproducibility.
+  not sufficient evidence of reproducibility. Record the selected ordered
+  augmentation recipe and each generated example's source identity and realized
+  draws; replay them in an independently generated run directory. Preserve the
+  actual per-run outputs without relying on another run's augmented dataset.
 - **Evaluation replay:** recomputing metrics from the same saved predicted
   instance masks and reference annotations must reproduce the scores; this also
   provides evidence separate from retraining. A saved-checkpoint evaluation does
@@ -388,7 +441,8 @@ reproducibility. These are scoping references, not a selected PyTorch version.
 
 ## Current checkpoint and next focus
 
-All six milestones are accepted. **Milestones 1 and 2 are complete.** The current
+The revised seven-milestone roadmap is accepted. **Milestones 1 and 2 are complete.**
+The current
 user-facing work blocks are [01_data_preparation.ipynb](01_data_preparation.ipynb)
 and [02_tests.ipynb](02_tests.ipynb), backed by
 `scripts/data_preparation.py` and `scripts/testing.py`. Production implementations
@@ -452,9 +506,19 @@ The completed implementation was merged through
 [PR #4](https://github.com/PhilUlb/what-the-cell-and-where/pull/4) into
 `codex/refactor/integrate`. One user-requested subagent implemented the subsequent
 structure revision; the parent owns integration and the established dev publication
-workflow. The next possible
-assignment is milestone 3. Later work must still bound aggregate training compute
-and choose the final training-duration rule using development evidence.
+workflow.
+
+The current documentation assignment inserts augmentation as milestone 4, moves
+instance separation/evaluation to 5, baseline training/evaluation to 6, and
+reproduction/handoff to 7, and prepares [plan 003](plans/003-data-augmentation.md).
+The plan covers the full agreed augmentation capability set and finite run-local
+storage; the first-training recipe and cross-run reuse remain deferred. No source
+notebook, production/test code, dependency, data, or model execution was changed
+for this rescope. Plan 002's forward scope references follow the new numbering;
+its completed/reviewed checkpoints and addenda remain historical evidence.
+The next possible execution assignment is still milestone 3. Later work must
+bound aggregate training compute/storage and choose the final augmentation recipe
+and training-duration rule using development evidence.
 
 ## Work-package links
 
@@ -464,6 +528,10 @@ and choose the final training-duration rule using development evidence.
   complete; original-instance validation, protected test reservation, baseline/CV/
   final assignments, interactive viewer, review/improvement, and separate notebook/
   public-module/helper organization verified.
+- [003 — Configurable data augmentation](plans/003-data-augmentation.md):
+  planned milestone 4; optional transformations, instance-safe geometry, per-run
+  materialization, checks, and a visualization notebook. No implementation or
+  augmentation generation has been performed.
 
 ## Current setup
 
