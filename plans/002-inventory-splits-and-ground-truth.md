@@ -1,8 +1,10 @@
 # 002 — Inventory, splits, and interactive ground truth
 
-Status: complete. Implementation, the requested `lab-review`, one improvement
-round, and affected verification are complete. The implementation is delivered
-through a separate commit/push on `codex/refactor/dev`.
+Status: complete, including the user-assigned exact-deduplication revision and
+notebook explanation of both data peculiarities. The initial implementation was
+delivered as `29e3d45`; its historical review/evidence below describes the
+pre-dedup state. The final section owns the revised evidence and annotation
+policy. Original inputs and fixed test membership are preserved.
 The plan was committed as `7cdc555` and merged through PR #3 into
 `codex/refactor/integrate` (merge `e882319`). The user confirmed a fixed
 test set, a baseline train/validation holdout within the development pool, and
@@ -46,6 +48,13 @@ estimate. Reassess a concrete blocker before extending the package.
 
 - Confirmed: original instance annotations, all three cell types, original image
   geometry, unchanged raw inputs, local uv environment, and ignored `data/` root.
+- Confirmed subsequent revision: retain only the first pixel-identical mask per
+  image in derived data, with removed-row → retained-row provenance. Validate
+  every original RLE row and retain partial overlaps between distinct masks.
+  Apply the policy consistently to derived references, counts, and the viewer;
+  preserve originals and all images. The notebook must show how duplicate masks
+  and related/shifted views were identified, how each is treated, and which
+  acquisition claims remain inference.
 - Confirmed: interactive image selection and adjustable overlay opacity.
 - Confirmed: evaluate held-out samples/image fields under existing acquisition
   conditions, while preventing known related observations from crossing roles.
@@ -208,8 +217,9 @@ contexts; the shared format does not require a general strategy framework.
 - [x] **2. Decode and check all original instance annotations.** Verify the
   source encoding convention; validate run pairs, integer values, bounds, shape,
   orientation, and nonempty instances. Preserve per-cell identities and original
-  row references. Report duplicates and overlapping instance pixels explicitly;
-  do not collapse overlapping annotations or silently repair/drop cells. Use
+  row references. Remove exact image-local duplicates from derived data under
+  the user's explicit revision, mapping each removed row to the first retained
+  row. Report overlaps between distinct masks and preserve them. Use
   small independently specified non-square fixtures to expose indexing and
   transpose errors, then visually check alignment on real images of each type.
 - [x] **3. Build the focused inventory and document grouping evidence.** Summarize image
@@ -269,8 +279,8 @@ all required preparation. Actual training remains outside milestone 2.
 
 | ID | Required evidence |
 | --- | --- |
-| C1 | Inventory and annotation findings identify the established original inputs and account for all 606 images and 73,585 annotation rows, with any discrepancy resolved or explicitly blocking. |
-| C2 | All original RLE instances undergo technical checks; focused independent fixtures and real overlays support correct decoding/orientation. Overlap/anomaly handling preserves the original instances and records limitations. |
+| C1 | Inventory identifies unchanged original inputs and accounts for all 606 images and 73,585 raw rows as 73,470 retained derived instances plus 115 removed exact duplicates, with explicit provenance. |
+| C2 | Every original RLE undergoes technical checks. Exact image-local pixel duplicates are removed only from derived data, retaining the first original row; partial overlaps and identical masks in different images survive. Independent fixtures, real overlays, and notebook explanations support the decoding, equality rule, and related-view grouping rationale. |
 | C3 | Exact full-`sample_id` grouping, its supporting evidence, generalization target, and remaining dependence limitations are documented. Baseline partitions and all three CV folds have the required cell-type coverage. |
 | C4 | Baseline holdout, exactly three grouped CV folds, and the full-development final assignment are saved and reloadable with input/source/configuration identity. Role/group separation, completeness, and coverage checks pass; every development group is validation once and training twice in CV. Test membership is identical in all contexts. Final training contains the entire development pool and no validation subset. |
 | C5 | A fresh process verifies saved assignments and their content identity. A seed alone is not the persistence evidence. No crops or augmentations precede splitting. |
@@ -448,8 +458,88 @@ Review outcome after the single improvement round: **suitable for milestone-2
 handoff**, with no unresolved review findings. The durable assessment and affected
 verification record is `data/ground_truth/review/improvement-outcome.json`.
 This was verification of the two corrections, not another review loop. All
-completion criteria C1–C8 are supported. Data-quality and dependence limitations
+then-applicable completion criteria C1–C8 were supported. Data-quality and dependence limitations
 remain explicit. No trained-model, segmentation-quality, or training-repeatability
 claim is made. The implementation is delivered through the separately authorized
 commit and push on `codex/refactor/dev`; no implementation PR/merge or milestone-3 work
 is implied.
+
+
+## User revision — exact deduplication and notebook evidence
+
+The user explicitly changed the earlier preserve-duplicates policy: original
+inputs stay unchanged, but derived data must retain each exact pixel mask only
+once per image. The preparation notebook must explain how both duplicate masks
+and related/shifted views were identified and how they are handled. This is a
+revision of milestone 2, not a new experiment or additional milestone. The prior
+implementation/review records above apply to their recorded source versions;
+the following evidence owns the revised state.
+
+Implementation: `read_annotations()` structurally validates every raw RLE and
+returns unique derived annotations with original row identities. Canonical,
+validated intervals merge adjacent runs for equality comparison, so different
+RLE spellings of the same pixels match without dense-mask caching. Keys are local
+to one original image. Retain the first original CSV row; each removed row maps
+directly to that retained row. Keep partial overlaps and identical shapes in
+different images. The inventory, instance table, viewer, overlays, and future
+reference consumers all use this same derived view. Raw/derived/removed counts
+are distinct; the policy/version is recorded in summary and split metadata.
+
+Observed outcome: 73,585 raw rows = 73,470 unique derived instances + 115 removed
+rows across ten images. `data/inventory/duplicate_instances.csv` preserves removal
+provenance; `instances.csv` contains only retained rows. Derived partial overlap
+remains in 553 images, totaling 553,922 pixels over images. All 115 removed pairs
+were independently decoded to dense masks and compared pixel-for-pixel; the
+removed row set agrees with the earlier dense-mask-fingerprint findings.
+
+The notebook's **Observed data peculiarities and treatment** section records the
+concrete duplicate example (CSV rows 13170/13174, image `309be9da24d7`, identical
+294 pixels), its exact-removal rule, and the unknown original annotation/export
+cause. It also records 606 images/403 sample identifiers, repeated/different-date
+identifiers, and visual inspection of `9e8da786a80f` versus `8e2b69117149` under
+the same full sample ID. Their similar branching patterns and displacement
+support repeated-field interpretation, potentially across time; exact timing is
+not claimed. The original-geometry pair is displayed through a module function
+and exported to `data/ground_truth/related-original-views.png`. All original
+images remain; full-`sample_id` grouping prevents known related views from crossing
+roles in test reservation, baseline splitting, and every CV context.
+
+Original raw CSV, input-manifest, and frozen-test-reference bytes were checked
+against the recorded pre-revision identities and are unchanged. Manifest
+verification covers all original PNG bytes as well. Baseline, CV, and final-fit
+assignment CSVs are byte-identical to the previous implementation: label
+preparation changed, image membership did not. New bundle IDs identify the
+changed derived inventory, annotation policy, and generator source. Earlier
+inventory/notebook evidence is preserved under `data/inventory/pre-dedup/` and
+`data/ground_truth/pre-dedup/`; old split bundles/source snapshots remain intact.
+
+Revised generator source identity:
+`565f37198ce8702b611f0aff3a839481f847db9dac581df8a434fe2038c09d67`.
+
+| Purpose | Current split ID |
+| --- | --- |
+| Baseline holdout | `0522ecac0ae5ddb7d8e3a6508bc16989efe3b81d88db055834ef544120c585a7` |
+| Three-fold grouped CV | `09b85e989d16abf5f07804c62ae77575ac0162d922cf9bb5cdb080c0a36a6d35` |
+| Full-development final fit | `737336f5388ee81b0c1536e07eb0650ba35f75b3271521a4ad33276a65ba5c1f` |
+
+Verification: Ruff lint/format and all 15 standard-library tests pass. The
+extended fixture checks equivalent RLE encodings, repeated duplicates retaining
+the first source row, partial-overlap preservation, image-local scope, raw-byte
+preservation, and viewer counts/callbacks. The revised full notebook passed in
+cell order in a fresh project kernel, followed by separate fresh-process replay
+of original bytes, unique-instance table identity, exact removal mappings, and
+all split invariants. `data/ground_truth/dedup-revision-checks.json` records the
+additional dense-pair and before/after membership checks. The source notebook
+remains unexecuted and contains no implementation definitions.
+
+Bounded `lab-review` outcome for this revised source: **suitable for delivery**,
+with no required repairs. The executing agent inspected critical equality,
+provenance, data/partition identity, notebook claims, and affected evidence.
+The improvement check found no warranted additional implementation change; no
+artificial repair or repeated review loop was introduced. The assessment and
+file fingerprints are `data/ground_truth/dedup-revision-review.json`. Earlier
+live frontend evidence is reused for unchanged controls; revised counts and
+callbacks are covered by the focused tests and fresh notebook. Acquisition-time
+and annotation-export explanations remain explicitly limited. No model training
+or new dependency was introduced. The revision is delivered on the established
+`codex/refactor/dev` workflow; no new PR/merge is implied.

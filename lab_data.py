@@ -31,6 +31,12 @@ METADATA_FIELDS = (
     "elapsed_timedelta",
 )
 ASSIGNMENT_FIELDS = ("repeat", "fold", "image_id", "group_id", "role")
+ANNOTATION_POLICY = {
+    "name": "remove_exact_per_image_pixel_duplicates",
+    "version": 1,
+    "retention": "first original CSV row",
+    "partial_overlaps": "preserved",
+}
 
 
 def _digest(value):
@@ -73,12 +79,8 @@ def source_identity():
     }
 
 
-def decode_rle(annotation, height, width):
-    """Decode one-based, row-major Sartorius runs into a separate boolean mask.
-
-    Pixel 1 is [0, 0], pixel width is [0, width-1], and pixel width+1
-    is [1, 0]. Do not use the column-major convention of other competitions.
-    """
+def _rle_runs(annotation, height, width):
+    """Validate one-based runs and return zero-based half-open intervals."""
     if height <= 0 or width <= 0:
         raise ValueError("Mask dimensions must be positive.")
     try:
@@ -97,14 +99,67 @@ def decode_rle(annotation, height, width):
         raise ValueError(
             "RLE runs must be sorted and non-overlapping within an instance."
         )
+    return starts, ends
+
+
+def decode_rle(annotation, height, width):
+    """Decode one-based, row-major Sartorius runs into a separate boolean mask.
+
+    Pixel 1 is [0, 0], pixel width is [0, width-1], and pixel width+1
+    is [1, 0]. Do not use the column-major convention of other competitions.
+    """
+    starts, ends = _rle_runs(annotation, height, width)
     flat = np.zeros(height * width, dtype=bool)
     for start, end in zip(starts, ends, strict=True):
         flat[start:end] = True
     return flat.reshape(height, width)
 
 
+def _distinct_annotations(image_id, image):
+    """Keep the first row for each exact pixel set, merging adjacent RLE runs.
+
+    Canonical intervals identify the decoded pixel set without allocating a dense
+    mask for every row. Equivalently encoded strings therefore match exactly;
+    partially overlapping masks remain separate. Keys are local to one image.
+    """
+    unique, removed, seen = [], [], {}
+    for annotation in image["annotations"]:
+        source_row = annotation["source_row"]
+        try:
+            starts, ends = _rle_runs(annotation["rle"], image["height"], image["width"])
+        except ValueError as error:
+            raise ValueError(
+                f"Invalid annotation at {image_id}, CSV row {source_row}: {error}"
+            ) from error
+        intervals = []
+        for start, end in zip(starts, ends, strict=True):
+            start, end = int(start), int(end)
+            if intervals and intervals[-1][1] == start:
+                intervals[-1] = (intervals[-1][0], end)
+            else:
+                intervals.append((start, end))
+        key = tuple(intervals)
+        if key in seen:
+            removed.append(
+                {
+                    "image_id": image_id,
+                    "source_row": source_row,
+                    "duplicate_of_row": seen[key],
+                }
+            )
+        else:
+            seen[key] = source_row
+            unique.append(annotation)
+    return unique, removed
+
+
 def read_annotations(data_dir=RAW_DIR):
-    """Read original rows once, preserving row identities and raw metadata."""
+    """Return derived, image-local unique masks with original CSV provenance.
+
+    Original files are read only. The first equivalent mask row is retained;
+    removed rows map directly to that retained original row. Every raw RLE is
+    structurally checked, including the rows removed from the derived reference.
+    """
     images = {}
     with (Path(data_dir) / "train.csv").open(
         encoding="utf-8-sig", newline=""
@@ -129,17 +184,21 @@ def read_annotations(data_dir=RAW_DIR):
             )
     if not images:
         raise ValueError("No annotated images found.")
+    for image_id, image in images.items():
+        image["original_annotation_count"] = len(image["annotations"])
+        unique, removed = _distinct_annotations(image_id, image)
+        image.update(annotations=unique, duplicate_instances=removed)
     return dict(sorted(images.items()))
 
 
 def build_inventory(images, input_id, output_dir=INVENTORY_DIR):
-    """Check every original instance and summarize geometry without merging cells."""
+    """Summarize derived unique instances and account for every original row."""
     rows, instances, duplicates = [], [], []
     areas = defaultdict(list)
     for image_id, image in sorted(images.items()):
         height, width = image["height"], image["width"]
         coverage = np.zeros((height, width), dtype=np.uint32)
-        seen = {}
+        duplicates.extend(image["duplicate_instances"])
         for annotation in image["annotations"]:
             source_row = annotation["source_row"]
             try:
@@ -160,16 +219,6 @@ def build_inventory(images, input_id, output_dir=INVENTORY_DIR):
             coverage += mask
             area = int(mask.sum())
             areas[image["cell_type"]].append(area)
-            fingerprint = hashlib.sha256(np.packbits(mask).tobytes()).hexdigest()
-            if fingerprint in seen:
-                duplicates.append(
-                    {
-                        "image_id": image_id,
-                        "source_row": source_row,
-                        "duplicate_of_row": seen[fingerprint],
-                    }
-                )
-            seen[fingerprint] = source_row
             y, x = np.nonzero(mask)
             instances.append(
                 {
@@ -188,6 +237,8 @@ def build_inventory(images, input_id, output_dir=INVENTORY_DIR):
                 "path": f"train/{image_id}.png",
                 **{field: image[field] for field in METADATA_FIELDS},
                 "annotation_count": len(image["annotations"]),
+                "original_annotation_count": image["original_annotation_count"],
+                "removed_duplicate_count": len(image["duplicate_instances"]),
                 "foreground_pixels": int(np.count_nonzero(coverage)),
                 "overlap_pixels": int(np.count_nonzero(coverage > 1)),
                 "maximum_overlap": int(coverage.max()),
@@ -197,11 +248,17 @@ def build_inventory(images, input_id, output_dir=INVENTORY_DIR):
     for row in rows:
         groups[row["sample_id"]].append(row)
     summary = {
-        "schema_version": 1,
+        "schema_version": 2,
         "input_id": input_id,
         "inventory_id": _digest(rows),
         "image_count": len(rows),
         "annotation_count": len(instances),
+        "original_annotation_count": sum(
+            row["original_annotation_count"] for row in rows
+        ),
+        "removed_duplicate_count": len(duplicates),
+        "instances_id": _digest(instances),
+        "annotation_policy": ANNOTATION_POLICY,
         "cell_type_images": dict(
             sorted(Counter(row["cell_type"] for row in rows).items())
         ),
@@ -224,12 +281,17 @@ def build_inventory(images, input_id, output_dir=INVENTORY_DIR):
             for key, value in sorted(areas.items())
         },
         "rle_convention": "one-based starts, positive lengths, row-major (height, width)",
-        "overlap_policy": "Original per-instance masks are preserved, including overlapping pixels.",
+        "overlap_policy": "Distinct instance masks retain partial overlaps; exact pixel duplicates are removed only from derived data.",
         "grouping_rule": "exact full sample_id; different sample identifiers are not proven independent",
     }
     output_dir = Path(output_dir)
     _csv(output_dir / "images.csv", rows, list(rows[0]))
     _csv(output_dir / "instances.csv", instances, list(instances[0]))
+    _csv(
+        output_dir / "duplicate_instances.csv",
+        duplicates,
+        ["image_id", "source_row", "duplicate_of_row"],
+    )
     _json(output_dir / "summary.json", summary)
     return rows, summary
 
@@ -576,6 +638,7 @@ def create_splits(
         "input_id": input_id,
         "inventory_id": _digest(images),
         "grouping_rule": "exact full sample_id",
+        "annotation_policy": ANNOTATION_POLICY,
         "test_image_ids": frozen_ids,
         "test_membership_id": _digest(frozen_ids),
         "test_reference_id": reference["reference_id"],
@@ -677,7 +740,7 @@ def _blend(layers, opacity):
 
 
 def render_overlay(image_id, opacity=0.45, data_dir=RAW_DIR):
-    """Render exact original-geometry masks; underlying overlapping instances survive."""
+    """Render unique derived instances in original geometry, retaining partial overlaps."""
     return _blend(
         _image_layers(image_id, read_annotations(data_dir), data_dir), opacity
     )
@@ -730,7 +793,7 @@ def create_mask_viewer(image_ids=None, opacity=0.45, data_dir=RAW_DIR):
             original_widget.value = _png(Image.fromarray(cache["layers"][0]))
         overlay_widget.value = _png(_blend(cache["layers"], slider.value))
         image = annotations[image_id]
-        info.value = f"<b>{html.escape(image_id)}</b> · {html.escape(image['cell_type'])} · {len(image['annotations'])} instances · opacity {slider.value:.2f}<br>sample_id: {html.escape(image['sample_id'])}<br>Overlapping reference masks are preserved; their display colors are averaged. Colors identify instances within this image."
+        info.value = f"<b>{html.escape(image_id)}</b> · {html.escape(image['cell_type'])} · {len(image['annotations'])} derived instances · opacity {slider.value:.2f}<br>sample_id: {html.escape(image['sample_id'])}<br>{len(image['duplicate_instances'])} exact duplicate rows removed from {image['original_annotation_count']} original rows. Partial overlaps are preserved and display averaged colors. Colors identify instances within this image."
 
     selector.observe(update, names="value")
     slider.observe(update, names="value")
@@ -742,7 +805,7 @@ def create_mask_viewer(image_ids=None, opacity=0.45, data_dir=RAW_DIR):
                 layout=widgets.Layout(width="49%"),
             ),
             widgets.VBox(
-                [widgets.HTML("<b>Ground-truth instances</b>"), overlay_widget],
+                [widgets.HTML("<b>Derived reference instances</b>"), overlay_widget],
                 layout=widgets.Layout(width="49%"),
             ),
         ]
@@ -773,7 +836,7 @@ def export_examples(images, baseline, data_dir=RAW_DIR, output_dir=GROUND_TRUTH_
             pair.paste(_blend(layers, 0.45), (row["width"], 32))
             ImageDraw.Draw(pair).text(
                 (8, 8),
-                f"{cell_type} {label}: {row['image_id']} | {row['annotation_count']} instances | original / ground truth (opacity 0.45)",
+                f"{cell_type} {label}: {row['image_id']} | {row['annotation_count']} unique instances | original / derived reference (opacity 0.45)",
                 fill="black",
             )
             filename = f"{cell_type}-{label}-{row['image_id']}.png"
@@ -801,7 +864,9 @@ def prepare_data(test_fraction=0.15, validation_fraction=0.15, seed=20261227):
     images, inventory = build_inventory(annotations, inputs["input_id"])
     if (
         len(images) != inputs["image_count"]
-        or inventory["annotation_count"] != inputs["annotation_rows"]
+        or inventory["original_annotation_count"] != inputs["annotation_rows"]
+        or inventory["annotation_count"] + inventory["removed_duplicate_count"]
+        != inputs["annotation_rows"]
     ):
         raise ValueError("Inventory counts disagree with the established inputs.")
     splits = create_splits(
@@ -823,7 +888,7 @@ def prepare_data(test_fraction=0.15, validation_fraction=0.15, seed=20261227):
 
 
 def verify_saved_data():
-    """Independently verify original bytes and replay all saved partition checks."""
+    """Verify original bytes, unique derived references, and saved partitions."""
     inputs = verify_original_inputs()
     result = json.loads((GROUND_TRUTH_DIR / "milestone2.json").read_text())
     with (INVENTORY_DIR / "images.csv").open(newline="") as stream:
@@ -833,11 +898,53 @@ def verify_saved_data():
             "width",
             "height",
             "annotation_count",
+            "original_annotation_count",
+            "removed_duplicate_count",
             "foreground_pixels",
             "overlap_pixels",
             "maximum_overlap",
         ):
             row[key] = int(row[key])
+    manifest = json.loads((DATA_ROOT / "setup/input_manifest.json").read_text())
+    annotations = read_annotations(LAB_ROOT / manifest["data_directory"])
+    inventory = json.loads((INVENTORY_DIR / "summary.json").read_text())
+    with (INVENTORY_DIR / "instances.csv").open(newline="") as stream:
+        instances = list(csv.DictReader(stream))
+    for row in instances:
+        for key in row.keys() - {"image_id"}:
+            row[key] = int(row[key])
+    expected = {
+        (image_id, item["source_row"])
+        for image_id, image in annotations.items()
+        for item in image["annotations"]
+    }
+    actual = [(row["image_id"], row["source_row"]) for row in instances]
+    removed = [
+        item for image in annotations.values() for item in image["duplicate_instances"]
+    ]
+    with (INVENTORY_DIR / "duplicate_instances.csv").open(newline="") as stream:
+        recorded_removed = [
+            {
+                **row,
+                "source_row": int(row["source_row"]),
+                "duplicate_of_row": int(row["duplicate_of_row"]),
+            }
+            for row in csv.DictReader(stream)
+        ]
+    if (
+        len(actual) != len(expected)
+        or set(actual) != expected
+        or _digest(instances) != inventory["instances_id"]
+        or inventory["annotation_policy"] != ANNOTATION_POLICY
+        or inventory["original_annotation_count"] != inputs["annotation_rows"]
+        or inventory["annotation_count"] != len(expected)
+        or inventory["removed_duplicate_count"] != len(removed)
+        or inventory["duplicate_instances"] != removed
+        or recorded_removed != removed
+    ):
+        raise ValueError(
+            "Derived unique instances or duplicate-row provenance disagree with originals."
+        )
     saved = {
         name: load_split(split["split_id"], inputs["input_id"], images)
         for name, split in result["splits"].items()
@@ -861,11 +968,52 @@ def verify_saved_data():
     return {
         "status": "passed",
         "input_id": inputs["input_id"],
+        "derived_instances": len(expected),
+        "removed_duplicate_count": len(removed),
         "split_ids": {
             name: bundle["metadata"]["split_id"] for name, bundle in saved.items()
         },
         "checks": {name: bundle["checks"] for name, bundle in saved.items()},
     }
+
+
+def related_image_example(image_ids, data_dir=RAW_DIR, output_dir=GROUND_TRUTH_DIR):
+    """Display two unchanged original views as evidence of a shared sample field."""
+    from IPython.display import Image as DisplayImage
+
+    if len(image_ids) != 2:
+        raise ValueError("Select two original image IDs for the related-view example.")
+    annotations = read_annotations(data_dir)
+    metadata = [annotations[image_id] for image_id in image_ids]
+    if metadata[0]["sample_id"] != metadata[1]["sample_id"]:
+        raise ValueError("The evidence pair must share its full sample_id.")
+    originals = []
+    for image_id in image_ids:
+        with Image.open(Path(data_dir) / "train" / f"{image_id}.png") as image:
+            originals.append(image.convert("RGB"))
+    canvas = Image.new(
+        "RGB",
+        (
+            sum(image.width for image in originals),
+            max(image.height for image in originals) + 52,
+        ),
+        "white",
+    )
+    x = 0
+    for image_id, image, meta in zip(image_ids, originals, metadata, strict=True):
+        canvas.paste(image, (x, 52))
+        draw = ImageDraw.Draw(canvas)
+        draw.text(
+            (x + 8, 8),
+            f"Original {image_id} | sample_date: {meta['sample_date']}",
+            fill="black",
+        )
+        draw.text((x + 8, 27), f"sample_id: {meta['sample_id']}", fill="black")
+        x += image.width
+    output = Path(output_dir) / "related-original-views.png"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(output)
+    return DisplayImage(filename=str(output))
 
 
 def execute_data_notebook():
@@ -881,7 +1029,7 @@ def data_summary(result):
 
     inventory = result["inventory"]
     parts = [
-        f"<p><b>{inventory['image_count']} images; {inventory['annotation_count']:,} original instances; {inventory['sample_groups']} sample groups.</b><br>{inventory['images_with_overlap']} images contain overlapping reference masks; {len(inventory['duplicate_instances'])} duplicate instance rows were detected.</p>"
+        f"<p><b>{inventory['image_count']} images; {inventory['annotation_count']:,} derived unique instances; {inventory['sample_groups']} sample groups.</b><br>{inventory['original_annotation_count']:,} unchanged original annotation rows; {inventory['removed_duplicate_count']} exact image-local duplicates removed from derived data.<br>{inventory['images_with_overlap']} images retain partial overlaps between distinct masks.</p>"
     ]
     parts.append(
         "<table><thead><tr><th>Protocol</th><th>Fold</th><th>Role</th><th>Images</th><th>Groups</th><th>astro</th><th>cort</th><th>shsy5y</th></tr></thead><tbody>"
@@ -920,6 +1068,8 @@ def development_image_ids(result):
             "width",
             "height",
             "annotation_count",
+            "original_annotation_count",
+            "removed_duplicate_count",
             "foreground_pixels",
             "overlap_pixels",
             "maximum_overlap",

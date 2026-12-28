@@ -2,7 +2,8 @@
 
 Identify and delineate individual cells in phase-contrast microscopy images from
 the [Sartorius Cell Instance Segmentation competition](https://www.kaggle.com/competitions/sartorius-cell-instance-segmentation).
-The reference labels are the original Kaggle cell-instance annotations. The first
+The derived reference uses the original Kaggle cell-instance annotations with
+exact image-local mask duplicates removed; original files stay unchanged. The first
 model will be a U-Net implemented and trained from scratch in PyTorch, followed by
 a simple step that separates its predictions into individual cell masks.
 
@@ -201,8 +202,9 @@ Run the complete notebook in a fresh project kernel:
 uv run --locked python -c 'from lab_data import execute_data_notebook; execute_data_notebook()'
 ```
 
-This verifies the unchanged original inputs, checks every RLE instance, prepares
-and verifies the saved assignments, exports representative development overlays,
+This verifies the unchanged original inputs, checks every raw RLE row, removes
+exact image-local mask duplicates from the derived reference, prepares and
+verifies the saved assignments, exports representative development overlays,
 and saves `data/ground_truth/lab.executed.ipynb`. Environment/source evidence is
 saved in `data/ground_truth/environment.json`, separately from milestone-1 setup
 evidence. The source notebook remains unexecuted. Errors propagate as a nonzero
@@ -216,7 +218,8 @@ To perform data preparation without a notebook or PyTorch/MPS operation:
 uv run --locked python -c 'from lab_data import prepare_data; prepare_data()'
 ```
 
-To independently verify original bytes and reload/check the saved partitions:
+To independently verify original bytes, derived unique-instance/provenance tables,
+and the saved partitions:
 
 ```sh
 uv run --locked python -c 'import json; from lab_data import verify_saved_data; print(json.dumps(verify_saved_data(), indent=2, sort_keys=True))'
@@ -233,7 +236,8 @@ Run cells in order. The viewer offers development images and displays original
 and colored instance views side by side. Opacity zero preserves original pixels;
 opacity one displays full mask colors. Colors and boundaries distinguish cells;
 overlapping reference pixels display averaged colors without changing the
-underlying per-instance masks. A saved notebook cannot demonstrate live callbacks
+underlying retained masks. The viewer reports unique derived instance counts and
+how many duplicate original rows were removed. A saved notebook cannot demonstrate live callbacks
 without an active kernel/widget frontend.
 
 The baseline defaults target 70/15/15 by **sample-group counts**, using a fixed
@@ -261,13 +265,14 @@ the final evaluation and independent training reproduction.
 
 | Evidence path | Content |
 | --- | --- |
-| `data/inventory/images.csv` | Image metadata, counts, foreground and overlap diagnostics |
-| `data/inventory/instances.csv` | Original CSV row identities, mask areas, and bounding boxes |
-| `data/inventory/summary.json` | Input/inventory identity, coverage, duplicate findings, and area summaries |
+| `data/inventory/images.csv` | Original/derived instance counts, removed counts, and derived geometry/overlap diagnostics |
+| `data/inventory/instances.csv` | Retained unique instances with original CSV row identities, areas, and bounding boxes |
+| `data/inventory/duplicate_instances.csv` | Removed original row → first retained original row, within each image |
+| `data/inventory/summary.json` | Raw/derived counts, annotation policy, instance-table fingerprint, coverage, and area summaries |
 | `data/splits/<split_id>/` | Explicit CSV assignments, resolved metadata, checked invariants, and actual source snapshot |
 | `data/splits/frozen_test.json` | Protected input/group identity and exact fixed-test membership |
 | `data/ground_truth/milestone2.json` | Current protocol IDs, inventory findings, and representative example references |
-| `data/ground_truth/*.png` | Sparse/dense original-versus-mask examples for each cell type |
+| `data/ground_truth/*.png` | Sparse/dense derived-mask examples and an original related-view pair |
 | `data/ground_truth/lab.executed.ipynb` | Fresh-kernel full data-validation evidence |
 | `data/ground_truth/frontend_check.json` | Observed live image-selection/opacity checks and their scope |
 
@@ -293,13 +298,37 @@ this convention; historical competition guidance was initially inconsistent.
 See the [competition discussion](https://www.kaggle.com/c/sartorius-cell-instance-segmentation/discussion/279790)
 and the preserved archived decoder. Overlapping training masks are explicitly
 allowed by the [official data description](https://www.kaggle.com/competitions/sartorius-cell-instance-segmentation/data).
-The supplied annotations contain overlap in 553 images and 115 additional
-pixel-identical instance entries across ten images. These rows remain unchanged
-and counted; no deduplication, relabeling, or alternative masks are substituted.
-They are a limitation for later interpretation/evaluation. Technical decoding
-and visual alignment do not certify every biological boundary or annotation
-completeness. Grouping by `sample_id` reduces repeated-view leakage; different
-identifiers may still share acquisition conditions and are not proven independent.
+The original CSV has 115 additional pixel-identical instance entries across ten
+images. The user selected exact deduplication in derived data: **73,585 original
+rows produce 73,470 unique derived instances**. `read_annotations()` supplies this
+derived reference to the inventory, viewer, and future consumers. For each image,
+the first original CSV row for a pixel set is retained. Canonical validated RLE
+intervals also identify equal masks encoded with different adjacent runs. Only
+exact pixel equality is used; partial overlaps and matching shapes in different
+images are retained. The removal map points directly to a retained original row.
+The rule applies equally to derived training, validation, and test references.
+The original CSV, PNGs, and input manifest are unchanged. The source of repeated
+annotation entries is not established.
+
+The notebook's **Observed data peculiarities and treatment** section records the
+discovery and treatment of both issues. Duplicate example: original CSV rows
+13170/13174 in `309be9da24d7` encode the same 294 pixels. Related-view example:
+`9e8da786a80f` and `8e2b69117149` share
+`cort[6-OHDA]_B1-1_Vessel-377_Ph_2`, have different `sample_date` values, and show
+similar branching structures with displacement. Their original-geometry pair is
+exported as `data/ground_truth/related-original-views.png`. This supports repeated
+views of the same field, potentially taken at different times with image shifts;
+the exact acquisition protocol/timing is unverified. All images are retained and
+their full `sample_id` stays together in test reservation and every baseline/CV
+context to prevent known related-view leakage. Different identifiers may still
+share acquisition conditions and are not proven independent.
+
+Overlap statistics and instance counts in the current inventory refer to the
+deduplicated reference. Raw annotation count and removed-row provenance remain
+explicit. The earlier, pre-dedup inventory and notebook evidence is preserved
+under `data/inventory/pre-dedup/` and `data/ground_truth/pre-dedup/`; old split
+bundles/source snapshots remain available. Technical decoding and visual
+alignment do not certify every biological boundary or annotation completeness.
 
 ## Experiment reproduction
 

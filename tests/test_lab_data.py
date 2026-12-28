@@ -37,7 +37,7 @@ class AnnotationChecks(unittest.TestCase):
             Image.new("L", (4, 3), 80 if image_id == "first" else 120).save(
                 self.root / f"train/{image_id}.png"
             )
-            for rle in ("1 2", "2 2", "1 2"):
+            for rle in ("1 2", "2 2", "1 1 2 1", "1 2"):
                 rows.append(
                     {
                         "id": image_id,
@@ -76,17 +76,42 @@ class AnnotationChecks(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 decode_rle(invalid, 3, 4)
 
-    def test_overlapping_and_duplicate_instances_remain_accounted_for(self):
+    def test_pixel_duplicates_are_removed_only_from_derived_image_local_masks(self):
+        original_csv = (self.root / "train.csv").read_bytes()
+        original_png = (self.root / "train/first.png").read_bytes()
+        annotations = read_annotations(self.root)
         images, summary = build_inventory(
-            read_annotations(self.root), "synthetic", self.root / "inventory"
+            annotations, "synthetic", self.root / "inventory"
         )
-        self.assertEqual(summary["annotation_count"], 6)
-        self.assertEqual(len(summary["duplicate_instances"]), 2)
+        self.assertEqual(summary["original_annotation_count"], 8)
+        self.assertEqual(summary["annotation_count"], 4)
+        self.assertEqual(summary["removed_duplicate_count"], 4)
+        self.assertEqual(len(summary["duplicate_instances"]), 4)
+        self.assertEqual(
+            [item["source_row"] for item in annotations["first"]["annotations"]], [2, 3]
+        )
+        self.assertEqual(
+            [
+                item["duplicate_of_row"]
+                for item in annotations["first"]["duplicate_instances"]
+            ],
+            [2, 2],
+        )
+        self.assertEqual(len(annotations["second"]["annotations"]), 2)
+        self.assertEqual(annotations, read_annotations(self.root))
         self.assertEqual(images[0]["foreground_pixels"], 3)
-        self.assertEqual(images[0]["overlap_pixels"], 2)
-        self.assertEqual(images[0]["maximum_overlap"], 3)
+        self.assertEqual(images[0]["overlap_pixels"], 1)
+        self.assertEqual(images[0]["maximum_overlap"], 2)
         with (self.root / "inventory/instances.csv").open(newline="") as stream:
-            self.assertEqual(len(list(csv.DictReader(stream))), 6)
+            kept = list(csv.DictReader(stream))
+        self.assertEqual(len(kept), 4)
+        self.assertEqual({int(row["source_row"]) for row in kept}, {2, 3, 6, 7})
+        with (self.root / "inventory/duplicate_instances.csv").open(
+            newline=""
+        ) as stream:
+            self.assertEqual(len(list(csv.DictReader(stream))), 4)
+        self.assertEqual((self.root / "train.csv").read_bytes(), original_csv)
+        self.assertEqual((self.root / "train/first.png").read_bytes(), original_png)
 
     def test_zero_opacity_preserves_pixels_and_live_controls_update(self):
         original = np.full((3, 4, 3), 80, dtype=np.uint8)
@@ -97,6 +122,8 @@ class AnnotationChecks(unittest.TestCase):
         selector, slider, info, panels = viewer.children
         overlay = panels.children[1].children[1]
         previous = bytes(overlay.value)
+        self.assertIn("2 derived instances", info.value)
+        self.assertIn("2 exact duplicate rows removed from 4 original rows", info.value)
         slider.value = 0
         self.assertNotEqual(previous, bytes(overlay.value))
         selector.value = "second"

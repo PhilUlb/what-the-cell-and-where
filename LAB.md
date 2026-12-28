@@ -56,12 +56,12 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment is to commit/push the milestone-2 plan on
-  `codex/refactor/dev`, open and merge its PR into `codex/refactor/integrate`, then
-  implement and verify milestone 2 under plan 002, apply `lab-review`, perform
-  one improvement round, and commit/push the result on `codex/refactor/dev`.
-  Necessary local dependencies and data artifacts for that
-  package are authorized. Model training and later milestones are not assigned.
+- The present assignment revises milestone 2: remove exact mask duplicates only
+  from derived data, preserve original inputs and fixed test membership, update
+  implementation/tests/docs, and explain discovery/evidence/treatment of both
+  duplicate masks and related shifted views in the preparation notebook. Continue
+  the authorized scoped review/improvement and commit/push workflow on
+  `codex/refactor/dev`; no new PR/merge or model training is assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -91,6 +91,13 @@ of whether adjacent cells can be separated adequately.
   generalization claim. Group related observations using a justified rule.
   The ground-truth viewer must provide interactive image selection and an opacity
   slider in the notebook.
+- **Confirmed derived-annotation revision:** remove only pixel-identical masks
+  within the same image, retaining the first original CSV row and mapping removed
+  rows directly to that retained row. Original files and manifest stay unchanged.
+  Partial overlaps and equal masks in different images remain separate. Apply
+  the same policy to derived train/validation/test references and viewer counts.
+  Explain both this exact duplication and related/shifted original views in the
+  notebook, distinguishing direct observations from acquisition-time inference.
 - **Confirmed evaluation protocol:** reserve a fixed test set using the exact
   full `sample_id` as the grouping key. Its complement is the development pool.
   Prepare one grouped train/validation holdout for a simple development baseline
@@ -235,8 +242,8 @@ Proposed acceptance evidence and evaluation protocol, pending agreement:
   pool, save one baseline train/validation holdout and three-fold CV. All images
   sharing the exact full `sample_id` stay together in the initial reservation
   and every baseline/CV context. Split before cropping or augmentation; all
-  derivatives inherit their original image's role. Exact holdout proportions
-  remain open. This grouping reduces a known dependence risk; it does not prove
+  derivatives inherit their original image's role. The resolved implementation
+  defaults are recorded above. This grouping reduces a known dependence risk; it does not prove
   complete independence between distinct sample identifiers.
 - **Confirmed selection and final fit:** use holdout/CV validation results to
   select the recipe, development checkpoints, training duration, and instance
@@ -251,8 +258,9 @@ Proposed acceptance evidence and evaluation protocol, pending agreement:
   above its threshold. Verify matching, merged/split predictions, and empty-mask
   edge cases against the specified metric during implementation; do not assume a
   generic AP implementation has identical semantics.
-- Evaluate reconstructed full images at their original geometry against original
-  annotations. Report the primary metric overall and by cell type, with image
+- Evaluate reconstructed full images at their original geometry against the
+  original-derived, exact-deduplicated reference. Preserve its annotation-policy
+  identity and removal provenance. Report the primary metric overall and by cell type, with image
   counts and supplementary missed/extra-cell counts at a stated matching
   threshold. Use representative and poor-case overlays to expose merged and
   split cells rather than selecting only attractive examples.
@@ -369,12 +377,18 @@ inputs retain the established identity. The setup-only command still passes in a
 fresh local kernel after the notebook extension; earlier milestone-1 notebook
 and environment evidence were preserved separately under `data/setup/`.
 
-Milestone 2 validates all 606 images and 73,585 original instances with one-based
-row-major decoding. It records overlap in 553 images and 115 additional
-pixel-identical instance entries across ten images, preserved unchanged. These
-are input findings and limitations for later evaluation, not automatic cleaning
-or evidence of biological annotation completeness. The focused inventory is in
-`data/inventory/`; six original/overlay examples cover all three cell types.
+Milestone 2 checks all 606 images and 73,585 original annotation rows. Under the
+user's subsequent derived-reference policy, 115 exact image-local duplicates
+across ten images are removed from derived data, leaving 73,470 unique instances.
+The first original CSV row is retained; `data/inventory/duplicate_instances.csv`
+maps each removed row directly to it. Original files/manifest remain unchanged.
+Partial overlaps between distinct masks remain in 553 images (553,922 pixels
+summed over images). The prior inventory/evidence is preserved under `pre-dedup/`.
+The notebook briefly explains the duplicate example and related/shifted original
+views, displays an original image pair, and describes exact deduplication and
+full-`sample_id` grouping. Similarity plus shared identifiers/different dates
+supports repeated-field interpretation; precise acquisition timing remains
+unverified. Neither finding establishes biological annotation completeness.
 
 Saved baseline membership is 411 training / 98 validation / 97 fixed test images.
 The 509-image, 342-group development pool supplies three CV folds (training/
@@ -385,14 +399,20 @@ Every development group validates once and trains twice in CV. The persistent
 Input/source/configuration identity and exact memberships are saved under
 `data/splits/`; current bundle IDs and regeneration commands are in plan 002.
 
-The full notebook passed in a fresh project kernel, with executed evidence under
-`data/ground_truth/`, and a separate process verified original bytes and saved
-partitions. Live JupyterLab checks verified image selection, opacity 0/1, and
-responsive control width. Fifteen meaningful standard-library checks and Ruff
-lint/format checks pass. The local `lab-review` assessment found a missing
+The revised full notebook passed in a fresh project kernel, with executed evidence
+under `data/ground_truth/`, and a separate process verified original bytes,
+derived references/removal provenance, and saved partitions. Direct dense-mask
+comparisons verified all 115 removed/retained pairs. Raw CSV, manifest, fixed
+test reservation, and every assignment CSV are byte-identical to their prior
+state. Fifteen meaningful standard-library checks and Ruff checks pass, including
+equivalent RLE encodings, partial overlaps, image-local scope, first-row retention,
+raw preservation, and corrected viewer counts. The earlier live JupyterLab checks
+of unchanged image/opacity controls are reused. The initial local `lab-review`
+assessment found a missing
 persistent test guard and a selector-width issue; one improvement round fixed
 both and affected evidence was reverified. The reviewed state, findings, and
 limitations are recorded in [plan 002](plans/002-inventory-splits-and-ground-truth.md).
+The bounded review of the dedup revision found no further required repairs.
 The original inputs, `archive/`, and `main` were preserved; all data remains
 ignored. No model or CV training, MLflow setup, or later milestone was executed.
 
