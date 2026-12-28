@@ -109,6 +109,13 @@ of whether adjacent cells can be separated adequately.
   restructuring; routine non-material edits need no addendum. Plan 002's
   [addenda](plans/002-inventory-splits-and-ground-truth.md#addenda) record the two
   existing changes without rewriting their original implementation/review history.
+- **Confirmed implementation/review workflow:** the interactive parent coordinates
+  and verifies handoffs; implementation/corrections and independent review use
+  `gpt-6.1-sol` subagents with `xhigh`. The
+  [standing completion rule](AGENTS.md#coordinated-implementation-and-completion-review)
+  includes one automatic review after initial whole-plan implementation and one
+  conditional correction pass within existing scope, decisions, and budgets.
+  Explicit user opt-outs and stop points retain precedence.
 - **Confirmed derived-annotation revision:** remove only pixel-identical masks
   within the same image, retaining the first original CSV row and mapping removed
   rows directly to that retained row. Original files and manifest stay unchanged.
@@ -570,6 +577,19 @@ is tracked, and no training or MLflow setup occurred. The next possible assignme
 is milestone 4, U-Net/MLflow/training using the completed augmentation API. Training
 selection, aggregate compute/storage budget and epoch schedule still need their
 own bounded assignment. Details, commands and evidence are in plan 003 and README.
+
+The current documentation-only follow-up records the standing implementation/
+review workflow in `AGENTS.md` and this brief. The initial assignment was a
+local-only rule edit. The user subsequently authorized commit/push/PR/merge from
+`codex/refactor/dev` into `codex/refactor/integrate`, followed only after that merge
+by transferring this task's `AGENTS.md` delta to `lab_harness/template/AGENTS.md`
+and pushing directly to the harness repository's `main`. Publication and transfer
+are now authorized, not yet recorded as completed. This follow-up does not reopen
+plan 003 for retroactive review or repairs or assign milestone 4. No new saved
+plan is needed, so this rule edit does not trigger the whole-plan completion
+review. Historical implementation/review checkpoints remain unchanged. Local
+link/heading-anchor, rule-consistency, and whitespace checks passed; no experiment
+was rerun.
 
 ## Work-package links
 

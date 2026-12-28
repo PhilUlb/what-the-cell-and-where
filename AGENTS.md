@@ -81,9 +81,11 @@ The current user request selects the work and its boundary. Use `lab-initialize`
 for a requested guided whole-Lab framing dialogue, `lab-plan` for bounded package
 planning, `lab-work` for execution, `lab-review` for assessment, and
 `lab-lessons-learned` for a requested explanatory HTML synthesis of existing
-methods and findings, individually or together. These activities have no mandatory
-sequence. Direct implementation without a plan or initialization session is
-supported. A saved brief or plan is context, not permission to execute.
+methods and findings, individually or together. These activities otherwise have
+no mandatory sequence; the [completion-review rule](#coordinated-implementation-and-completion-review)
+below is the narrow exception for an initially completed saved plan. Direct
+implementation without a plan or initialization session is supported. A saved
+brief or plan is context, not permission to execute.
 
 Select and load the applicable local skills automatically from the meaning of
 an assignment; the user need not name a skill or use a special invocation token.
@@ -101,6 +103,8 @@ all, overrides automatic selection. Do not invoke it or apply it through a
 fallback; perform the requested task under the remaining applicable rules.
 Skill selection never authorizes an additional activity: do not add planning,
 initialization, review, or reporting merely because another skill finished.
+The completion-review rule below is standing user authorization within the
+applicable implementation assignment, not authorization inferred from skill use.
 For combined assignments, load the matching skills at their relevant steps.
 If delegating authorized work, pass the Lab root, applicable skills, and any
 opt-outs explicitly rather than assuming the worker inherited them.
@@ -124,21 +128,76 @@ is necessary, advisable, or unnecessary for the decision. Investigate further on
 within an authorized assignment. Avoid routine questions whose answers do not
 materially change the result.
 
+## Coordinated implementation and completion review
+
+For implementation and review work, the interactive parent primarily coordinates,
+communicates, integrates, and verifies worker handoffs. It may inspect artifacts
+and diffs and run focused integration/handoff checks, while substantive
+implementation, corrections, and review belong to subagents. Use `gpt-6.1-sol`
+with `reasoning_effort: xhigh` for every implementation and review worker.
+Prefer one implementation worker and a separate reviewer for independence;
+avoid unnecessary additional agents. If the required model or configuration is
+unavailable, report the blocker and do not silently substitute another model or
+reasoning effort. Spawn these workers with `fork_turns: none` and explicit model
+and reasoning overrides. Each handoff must provide the Lab root, assignment and
+owning plan/selected scope when present, applicable skills, acceptance criteria,
+source/checkpoint and evidence paths, resource budgets, and user opt-outs or stop
+points; do not rely on inherited conversation context.
+
+After completing the initial implementation of an entire saved plan file,
+automatically delegate exactly one `lab-review` of the actual implementation and
+results, before the final completion handoff and any authorized publication.
+Do not ask for routine permission. This trigger applies to whole-plan initial
+completion, not individual steps, partial deliveries, minor follow-ups, or
+retroactive review of already completed plans. Direct work without a saved plan
+does not create this trigger. Load `lab-review` for the reviewer and assess the
+current artifacts and evidence against the assignment and agreed criteria,
+rather than treating a completed checklist as sufficient evidence.
+
+The coordinator evaluates the actual review findings. If actionable corrections
+are needed within the assigned scope, agreed decisions, and existing resource
+limits, automatically delegate one first correction pass to the implementation
+worker. This pass includes focused verification of the affected behavior and
+reuses valid unchanged evidence. It may fix implementation bugs to restore the
+agreed data/reference, methods, or criteria; changing those agreed decisions is
+outside this authorization. If no in-scope correction is needed, skip the pass
+and record the reason. Record and report findings that cannot be resolved within
+the authorized boundaries. Neither a correction nor its verification triggers a
+second automatic review or correction pass; avoid a review/repair loop and stop
+at the agreed boundary unless further work is separately authorized.
+
+This standing user authorization includes that single review and conditional
+first correction pass in the applicable implementation assignment. An independent
+review-only assignment remains assessment-only unless repairs are separately
+authorized. Explicit user opt-outs and stop points take precedence. The rule does
+not authorize new scope, changed agreed criteria/data/methods, extra resources or
+spending, Git mutations, publication, or destructive actions; the existing
+Authority rules remain in force.
+
+Record the reviewed source/checkpoint, scope, findings and their disposition,
+correction performed or skipped with its reason, affected validation, and
+unresolved limitations in the owning plan. Preserve the reviewed checkpoint when
+recording a later correction, and apply the existing numbered-addendum rule to
+material corrections. Keep a concise linked checkpoint in `LAB.md`. Follow an
+explicit no-file-changes instruction by reporting the record in conversation.
+
 ## Keep the Lab proportionate
 
 - Start with the smallest investigation that can answer the current question.
   Reuse existing code and standard tools; justify additions by a present need.
 - Do not add speculative abstractions, generic frameworks, registries, plugin
   systems, configuration layers, or extension points for hypothetical future use.
-  Avoid unnecessary packaging, services, CLIs, containers, databases, CI, extra
-  agents, or architecture processes. Introduce them only for a concrete task need.
+  Avoid unnecessary packaging, services, CLIs, containers, databases, CI, agents
+  beyond the implementation/review roles above, or architecture processes.
+  Introduce them only for a concrete task need.
 - Create files, directories, dependencies, and documentation when they have real
   content or a current purpose. Do not add placeholder modules, unrequested sample
   experiments, empty test suites, or dependencies solely for later work packages.
 - Choose verification depth to fit the question and consequences of error.
   Use focused checks for critical logic and observations that can falsify the
   conclusion. Do not pursue coverage quotas, implementation-mirroring tests,
-  mandatory TDD, repeated reviews, or full reruns as process goals.
+  mandatory TDD, review loops, or full reruns as process goals. The single
+  completion review required above remains part of the assigned implementation.
 - Before executing saved steps, check whether their goal is already satisfied or
   their assumptions have changed. Verify an existing solution when sufficient;
   zero implementation changes is a valid result. Revise affected plans and checks
