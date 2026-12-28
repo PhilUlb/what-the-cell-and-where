@@ -1,13 +1,14 @@
 # 002 — Inventory, splits, and interactive ground truth
 
-Status: complete, including the user-assigned separate-notebook/module revision.
-Both current work blocks passed in fresh kernels. The current structure section
-at the end owns the layout and final source/split IDs; earlier module commands
-and reviews remain historical evidence. Exact deduplication and the notebook
-explanation of both data peculiarities are preserved. The initial implementation was
-delivered as `29e3d45`; its historical review/evidence below describes the
-pre-dedup state. The final section owns the revised evidence and annotation
-policy. Original inputs and fixed test membership are preserved.
+Status: complete. The initial implementation was delivered as `29e3d45`.
+Material later decisions are recorded in [Addendum A1](#addendum-a1-exact-deduplication-and-notebook-evidence)
+(derived-reference deduplication) and [Addendum A2](#addendum-a2-separate-notebooks-and-thematic-python-modules)
+(work-block notebooks and Python organization). Both current notebooks passed in
+fresh kernels. Scope/criteria describe the current agreed state; the addenda
+identify what changed after the initial implementation, why, and where it was
+implemented and verified. Earlier commands/reviews remain historical evidence;
+A2 owns the current interface and final source/split IDs. Original inputs and
+fixed test membership are preserved.
 The plan was committed as `7cdc555` and merged through PR #3 into
 `codex/refactor/integrate` (merge `e882319`). The user confirmed a fixed
 test set, a baseline train/validation holdout within the development pool, and
@@ -468,15 +469,44 @@ commit and push on `codex/refactor/dev`; no implementation PR/merge or milestone
 is implied.
 
 
-## User revision — exact deduplication and notebook evidence
+## Addenda
 
-The user explicitly changed the earlier preserve-duplicates policy: original
-inputs stay unchanged, but derived data must retain each exact pixel mask only
-once per image. The preparation notebook must explain how both duplicate masks
-and related/shifted views were identified and how they are handled. This is a
-revision of milestone 2, not a new experiment or additional milestone. The prior
-implementation/review records above apply to their recorded source versions;
-the following evidence owns the revised state.
+These entries record material follow-up changes after the initial implementation,
+without presenting them as original requirements. The baseline is the
+[initial plan at `7cdc555`](https://github.com/PhilUlb/what-the-cell-and-where/blob/7cdc555cb750491314117b9dabbdb435be63ed86/plans/002-inventory-splits-and-ground-truth.md)
+and [initial implementation `29e3d45`](https://github.com/PhilUlb/what-the-cell-and-where/commit/29e3d459c9469b4e4d94de99bdeececb1ba88e27).
+Existing detailed outcomes and reviews are retained under the relevant addendum.
+Dates below are implementation dates recorded by Git, not inferred dates of the
+user's chat instructions. Minor non-material edits are intentionally omitted.
+
+| ID | Origin and material change | Implementation trace |
+| --- | --- | --- |
+| [A1](#addendum-a1-exact-deduplication-and-notebook-evidence) | User decision after the duplicate-mask finding: change derived reference membership while preserving originals and image partitions | [a3e0a8f](https://github.com/PhilUlb/what-the-cell-and-where/commit/a3e0a8f51e94fbcd56d42ee8c394bed57f4542d4), 2026-12-28 |
+| [A2](#addendum-a2-separate-notebooks-and-thematic-python-modules) | User request after identifying long root modules and one combined notebook: separate work blocks, public entry points, and internal helpers | [9f0c912](https://github.com/PhilUlb/what-the-cell-and-where/commit/9f0c91257916bbf495745a54b191e866c4e16770), 2026-12-28 |
+
+### Addendum A1: Exact deduplication and notebook evidence
+
+**Origin and authorization.** After the initial implementation reported 115
+additional identical masks, the user asked for a concrete explanation and then
+explicitly instructed removal from derived data only, with unchanged originals.
+The same instruction required notebook evidence and treatment of both duplicate
+masks and related/shifted views. The original annotation/export cause and exact
+acquisition timing were not established.
+
+**Decision and material impact.** Previously every raw annotation row was retained
+in the derived reference. Retain the first original CSV row for each exact
+image-local pixel set, map removed rows to it, and preserve partial overlaps and
+all images. This changes reference membership from 73,585 rows to 73,470 unique
+derived instances, so it is a material data/workflow decision irrespective of
+code-diff size. Original bytes, fixed test membership, and image-role assignments
+remain unchanged. The notebook explains the supporting observations and the
+full-`sample_id` grouping treatment without claiming proven acquisition timing.
+
+**Implementation and status.** Implemented and verified in
+[commit `a3e0a8f`](https://github.com/PhilUlb/what-the-cell-and-where/commit/a3e0a8f51e94fbcd56d42ee8c394bed57f4542d4)
+(Git date 2026-12-28). The detailed results, source/bundle identities, and review
+below belong to that revision. This addendum is part of plan 002, not a new
+experiment or package; the earlier reviewed state remains identifiable.
 
 Implementation: `read_annotations()` structurally validates every raw RLE and
 returns unique derived annotations with original row identities. Canonical,
@@ -548,17 +578,31 @@ or new dependency was introduced. The revision is delivered on the established
 `codex/refactor/dev` workflow; no new PR/merge is implied.
 
 
-## User revision — separate notebooks and themed Python modules
+### Addendum A2: Separate notebooks and thematic Python modules
 
-After [PR #4](https://github.com/PhilUlb/what-the-cell-and-where/pull/4) merged the
-existing implementation into `codex/refactor/integrate` (merge
-`46c7e9c43560cc93f5ebf416c75af75bcb6a0d42`), the user requested one notebook per
-current work block, a corresponding public Python module per notebook, substantive
-public docstrings, and separately imported thematic helpers. The parent recorded
-the lasting rule in root `AGENTS.md`; `lab-work` remains the general execution
-skill. This is a structure/clarity refactor of existing behavior, not an assignment
-to implement later training or MLflow milestones. Earlier sections retain their
-reviewed states and historical commands; current reproduction uses the paths below.
+**Origin and authorization.** The user identified the combined notebook and two
+long root-level Python files as unsuitable for the intended interface. The user
+requested a notebook per current work block, one associated public script with
+substantive docstrings, and separately imported thematic helpers, with a lasting
+rule and implementation by one subagent. That instruction first required merging
+the existing work; [PR #4](https://github.com/PhilUlb/what-the-cell-and-where/pull/4)
+completed that step (merge `46c7e9c43560cc93f5ebf416c75af75bcb6a0d42`).
+
+**Decision and material impact.** Replace `lab.ipynb`, `lab_data.py`, and
+`lab_setup.py` with two work-block notebooks, associated modules under `scripts/`,
+and thematic modules under `scripts/helpers/`. This is a substantial change to
+code organization, notebook interfaces, and reproduction commands. Data/reference
+content and all image memberships remain unchanged; code/notebook provenance and
+bundle IDs change. The parent recorded the fixed principle in `AGENTS.md` while
+retaining freedom to evolve the concrete layout for actual later needs.
+
+**Implementation and status.** Implemented by the authorized subagent, integrated
+and verified by the parent, and delivered in
+[commit `9f0c912`](https://github.com/PhilUlb/what-the-cell-and-where/commit/9f0c91257916bbf495745a54b191e866c4e16770)
+(Git date 2026-12-28). `lab-work` remains the general execution skill. No later
+training or MLflow implementation was included. Earlier reviewed states and
+commands remain historical; the following section owns the current structure,
+reproduction, evidence, and parent assessment.
 
 | Current surface | Responsibility |
 | --- | --- |
@@ -653,7 +697,7 @@ brief, final integration review, and any Git publication. A successful notebook
 execution or synthetic check is not a segmentation-quality finding.
 
 
-### Parent integration assessment of the structure revision
+#### Parent integration assessment of the structure revision
 
 The parent applied the bounded `lab-review` assessment to the final associated
 APIs, substantive public docstrings, thematic helper responsibilities, notebook

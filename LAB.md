@@ -56,16 +56,14 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment first merges the completed implementation from
-  `codex/refactor/dev` into `codex/refactor/integrate` through a PR, then delegates
-  the existing notebook/module restructuring to one subagent. PR #4 is merged
-  (`46c7e9c43560cc93f5ebf416c75af75bcb6a0d42`). Each current work block gets its own
-  notebook, public functions move to its associated script with substantive
-  docstrings, and internal functions move to thematic helper modules. Permanent
-  organization rules belong to `AGENTS.md`. Preserve data/annotation behavior,
-  fixed test membership, existing evidence, and the original archive. Further
-  milestone structure is discussed in chat only; no training or later milestone
-  implementation is assigned.
+- The present assignment formalizes the two material milestone-2 follow-ups as
+  traceable addenda in plan 002: exact deduplication of derived annotations and
+  the separate-notebook/thematic-module restructuring. Record the lasting
+  material-change threshold and addendum requirements in `AGENTS.md`, exempting
+  minor non-material edits. Commit/push the documentation on `codex/refactor/dev`,
+  then create and merge its PR into `codex/refactor/integrate`. Existing behavior,
+  data, source notebooks, and verification evidence are unchanged; no experiment
+  or further implementation is assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -102,6 +100,13 @@ of whether adjacent cells can be separated adequately.
   `scripts/helpers/<topic>_helper.py` modules. Exact layout may evolve for a
   concrete need while retaining this public/internal separation. `AGENTS.md`
   owns the permanent rules. The current restructuring is behavior-preserving.
+- **Confirmed follow-up traceability:** material post-implementation changes
+  belong in numbered addenda of the owning plan, with their origin/authorization,
+  decision, impact, implementation checkpoint, and verification links. Materiality
+  includes reference/workflow decisions with small code diffs and substantial
+  restructuring; routine non-material edits need no addendum. Plan 002's
+  [addenda](plans/002-inventory-splits-and-ground-truth.md#addenda) record the two
+  existing changes without rewriting their original implementation/review history.
 - **Confirmed derived-annotation revision:** remove only pixel-identical masks
   within the same image, retaining the first original CSV row and mapping removed
   rows directly to that retained row. Original files and manifest stay unchanged.
@@ -435,6 +440,13 @@ integration assessment found no additional repair; future-milestone architecture
 was discussed in chat only.
 The original inputs, `archive/`, and `main` were preserved; all data remains
 ignored. No model or CV training, MLflow setup, or later milestone was executed.
+
+The two material follow-ups are now explicitly traced as addenda A1 and A2 in
+plan 002, with origins, decisions, consequences, implementation commits, and
+existing evidence. `AGENTS.md` requires this record for future material changes
+while exempting minor non-material edits. The documentation-only traceability
+revision passed local-link/heading-anchor, historical-checkpoint, and whitespace
+checks; no source/data changes or new experiment executions were required.
 
 The completed implementation was merged through
 [PR #4](https://github.com/PhilUlb/what-the-cell-and-where/pull/4) into

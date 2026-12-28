@@ -193,6 +193,36 @@ unverified assumptions; keep open/deferred points visible. Recommendations are
 not user decisions. Do not reset existing findings when completing an unfinished
 brief, and do not require initialization before an already clear bounded task.
 
+### Material follow-up changes and plan addenda
+
+Record material follow-up changes to an initially implemented milestone or work
+package as numbered addenda in its owning plan. Keep the existing plan/package
+ID and use stable local addendum IDs such as A1 and A2. Preserve the initial
+implementation and reviewed checkpoints as history; do not make a later decision
+appear to have been part of the original plan. Keep current scope, criteria, and
+the living brief consistent with the accepted change and link its addendum.
+
+Judge materiality by its consequences, not the size of the code diff. An addendum
+is required for a substantive restructuring or a decision that materially changes
+the data/reference, preparation workflow, method, evaluation, reproducibility
+contract, result interpretation, or user-facing interface. A few lines removing
+duplicate annotations from derived data qualify because the reference changes;
+splitting a combined notebook and reorganizing its implementation also qualifies.
+
+Each addendum should concisely record the origin/trigger and authorization,
+the decision and rationale, previous versus new behavior, material consequences,
+and the implementation checkpoint/status. Link relevant commits and existing
+verification/evidence, including limitations; use dates when reliably available.
+Distinguish user decisions from agent choices and direct findings from inference.
+Reuse existing detailed evidence sections rather than duplicating their contents.
+
+Routine formatting, naming, local cleanup, or minor documentation/fix changes
+that have neither material subject-matter/workflow effects nor substantial code
+structure impact do not require an addendum. Do not turn the appendix into a log
+of every edit. Small fixes that do change data or conclusions still qualify.
+Record actual outcomes without implying that an addendum itself authorizes new
+execution, additional reviews, or a new work package.
+
 ## Environment and verification
 
 Use this Lab's uv environment and locked dependencies. Before setup, check for
