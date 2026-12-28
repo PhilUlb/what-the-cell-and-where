@@ -36,9 +36,9 @@ modules. The notebook contains English explanations, parameters, calls, and
 displays.
 
 This package covers focused input/annotation validation, grouping, split creation
-and persistence, and ground-truth visualization. Training infrastructure and
-MLflow belong to milestone 3; configurable augmentation now belongs to the new
-milestone 4, and prediction separation and scoring move to milestone 5. This
+and persistence, and ground-truth visualization. Configurable augmentation belongs
+to milestone 3 and must precede training infrastructure/MLflow in milestone 4;
+prediction separation and scoring belong to milestone 5. This
 forward-scope numbering follows the user's seven-milestone rescope; the completed
 implementation, reviews, and addenda below retain their original history.
 Crop generation, augmentation pipelines, broad EDA, alternative

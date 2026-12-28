@@ -51,16 +51,17 @@ of whether adjacent cells can be separated adequately.
   or authorization to begin execution.
 - SIFT, broad filtering/feature-engineering pipelines, and the previous broad EDA
   remain excluded from the initial scope. Mild Gaussian blur is included as one
-  optional augmentation in the new milestone 4, rather than a separate filtering
+  optional augmentation in milestone 3, rather than a separate filtering
   investigation. Focused data validation and prediction diagnostics remain in scope.
 - Keep the implementation proportionate to a portfolio-quality Lab; avoid
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment inserts a dedicated data-augmentation milestone after
-  milestone 3 and renumbers the former milestones 4–6 to 5–7. Update this brief
-  and prepare the new milestone-4 plan, then commit/push the documentation on
-  `codex/refactor/dev` and create/merge its PR into `codex/refactor/integrate`.
+- The present assignment corrects the milestone ordering: augmentation is
+  milestone 3 and must be complete before U-Net implementation, MLflow setup,
+  and training begin in milestone 4. Revise this brief and plan 003, then publish
+  the corrected documentation through the authorized workflow: commit/push on
+  `codex/refactor/dev`, then create/merge its PR into `codex/refactor/integrate`.
   This authorizes documentation and its publication only, not implementation,
   dependency setup, augmentation generation, or training.
 
@@ -75,10 +76,12 @@ of whether adjacent cells can be separated adequately.
   environment, with an absolute score-difference target of at most 0.01 overall
   and per cell type. Only bounded diagnosis and fixing are warranted if the
   target is missed; an unresolved shortfall may be accepted as a limitation.
-- **Deferred to milestone 3:** measure throughput and memory with a short real-data
-  calibration before selecting an epoch budget. Milestone 3 establishes training
-  without stochastic augmentation; the dedicated augmentation implementation
-  belongs to milestone 4. No calibration or model training is currently assigned.
+- **Deferred to milestone 4:** measure throughput and memory with a short real-data
+  calibration using the completed augmentation capability before selecting an
+  epoch budget. Milestone 3 delivers augmentation without depending on a model,
+  trainer, or MLflow. Every later training run uses a configured augmentation
+  recipe; an unaugmented training stage/baseline is not part of the roadmap.
+  No calibration or model training is currently assigned.
 - **Confirmed data provisioning:** readers download the original files manually
   from the official Kaggle competition page using their own accounts. The user
   supplied the complete unpacked directory tree under `data/raw/sartorius/` and
@@ -138,12 +141,14 @@ of whether adjacent cells can be separated adequately.
   rejects incompatible test-input/group/fraction/seed changes. Baseline, CV,
   and full-development final assignments are saved and reloadable. No model
   training is assigned or performed.
-- **Confirmed roadmap revision:** the user inserted milestone 4 for augmentation
-  capabilities, checks, and a dedicated visualization notebook. Former milestones
-  4/5/6 are now 5/6/7. This changes future scope, not the completed milestone-1/2
-  implementation or its reviewed history. Milestone 4 is detailed in
+- **Confirmed roadmap ordering:** augmentation capabilities, checks, and a dedicated
+  visualization notebook are milestone 3. Only after their completion does
+  milestone 4 implement the U-Net, MLflow, and training. Instance evaluation,
+  baseline training, and reproduction remain milestones 5/6/7. This corrects the
+  first rescope's ordering without changing completed milestone-1/2 evidence.
+  Milestone 3 is detailed in
   [plan 003](plans/003-data-augmentation.md); package IDs are independent of
-  milestone numbers, and no milestone-3 package plan exists yet.
+  milestone numbers. No milestone-4 training package plan exists yet.
 - **Confirmed augmentation scope:** provide optional horizontal/vertical flips,
   right-angle rotations, brightness, contrast, gamma, Gaussian noise, mild Gaussian
   blur, scaling, elastic deformation, and cropping. Later training configuration
@@ -166,18 +171,19 @@ of whether adjacent cells can be separated adequately.
   variants per source image/original-versus-augmented sampling, aggregate training
   and run-storage budgets, reference method, exact instance-separation method,
   and a concrete allowance for repeatability fixing. Resolve these in their
-  relevant future bounded assignments. Milestone 3's other chat proposals remain
-  proposals until its own scope is agreed.
+  relevant future bounded assignments. Other earlier training chat proposals
+  remain proposals until milestone 4's scope is agreed.
 
 ## Agreed milestones
 
-The user accepted the revised seven-milestone roadmap below. Inserting the new
-milestone 4 shifts the former milestones 4–6 to 5–7. The roadmap does not authorize
-execution. Milestone 1 is detailed in
+The user clarified the revised seven-milestone roadmap below: augmentation is
+milestone 3, followed by training infrastructure in milestone 4. The former
+instance evaluation, baseline, and reproduction milestones are 5–7. The roadmap
+does not authorize execution. Milestone 1 is detailed in
 [plan 001](plans/001-environment-and-data.md), and milestone 2 is complete under
 [plan 002](plans/002-inventory-splits-and-ground-truth.md), including the requested
-review and one improvement round. The new milestone 4 has
-[plan 003](plans/003-data-augmentation.md). Milestones 3 and 5–7 remain coarse
+review and one improvement round. Milestone 3 has
+[plan 003](plans/003-data-augmentation.md). Milestones 4–7 remain coarse
 until selected for planning or execution.
 
 1. **Environment and original data available.** Complete the existing uv setup
@@ -198,27 +204,31 @@ until selected for planning or execution.
    not a restart of the capstone's broad EDA. Save the grouped development
    holdout, three CV folds, and full-development final-training assignment with
    one shared fixed test membership. This milestone does not train models.
-3. **Minimal PyTorch U-Net training infrastructure.** Implement the from-scratch
-   model, data loading, seeded training/validation, checkpoint save/load, and
-   local MLflow logging. Completion evidence: a short real-data training run,
-   valid model outputs, a reloadable checkpoint, and traceable run configuration
-   and training metrics. Calibrate throughput/memory here; do not begin final
-   overnight training. Use an augmentation-free data path; optional augmentation
-   implementation, visualization, and training-configuration integration belong
-   to milestone 4. Keep model-input preparation separate from augmentation.
-4. **Configurable data augmentation and visual verification.** Implement the
+3. **Configurable data augmentation and visual verification.** Implement the
    agreed optional augmentations, joint image/instance-mask geometry, explicit
    crop/border handling, seeded composition, and finite per-run materialization.
-   Connect the selection to the existing training configuration, with an empty
-   selection preserving the milestone-3 path. Provide a dedicated notebook to
-   inspect originals, each operation, and selected compositions with instance
+   Provide a standalone configuration and public Python API that later training
+   can consume, without requiring training infrastructure or MLflow. Provide a
+   dedicated notebook to inspect originals, each operation, and compositions with instance
    overlays and realized parameters. Completion evidence: focused contract checks,
    real-data examples across all three cell types, verified run-local outputs and
-   replay, a training-data-path smoke check, and a fresh-kernel notebook execution.
+   replay, a standalone image/mask-output contract check, and a fresh-kernel
+   notebook execution.
    Generate only the configured variants for the current run; no shared cache or
    enumeration of all combinations. This milestone selects no first-training
    recipe and performs no model training or quality comparison. Details are in
    [plan 003](plans/003-data-augmentation.md).
+4. **Minimal PyTorch U-Net training infrastructure with augmentation.** Start
+   only after milestone 3 is complete. Implement the from-scratch model, data
+   loading, seeded training/validation, checkpoint save/load, and local MLflow
+   logging. Integrate the completed augmentation API into training configuration;
+   every training run uses an enabled augmentation recipe and fresh run-local
+   outputs. An identity path serves checks and unaugmented validation/test
+   evaluation, not a separate unaugmented training stage. Completion evidence:
+   a short real-data training run using augmentation, valid model outputs, a
+   reloadable checkpoint, and traceable configuration, augmentation provenance,
+   and training metrics. Calibrate throughput/memory including augmentation
+   preparation overhead; do not begin final overnight training.
 5. **Instance separation and evaluation ready.** Add a simple separation method,
    checked competition-metric calculation, one inexpensive comparison method,
    and overlays of ground truth versus predicted instances. Completion evidence:
@@ -508,16 +518,19 @@ The completed implementation was merged through
 structure revision; the parent owns integration and the established dev publication
 workflow.
 
-The current documentation assignment inserts augmentation as milestone 4, moves
-instance separation/evaluation to 5, baseline training/evaluation to 6, and
-reproduction/handoff to 7, and prepares [plan 003](plans/003-data-augmentation.md).
-The plan covers the full agreed augmentation capability set and finite run-local
+The initial rescope was published through
+[PR #6](https://github.com/PhilUlb/what-the-cell-and-where/pull/6). The user then
+clarified that augmentation must come first: the current documentation correction
+moves augmentation to milestone 3 and U-Net/MLflow/training to milestone 4, with
+milestones 5–7 unchanged. [Plan 003](plans/003-data-augmentation.md) is revised in
+place for standalone augmentation; its training and MLflow integration now belongs
+to milestone 4. The plan retains the full operation set and finite run-local
 storage; the first-training recipe and cross-run reuse remain deferred. No source
 notebook, production/test code, dependency, data, or model execution was changed
 for this rescope. Plan 002's forward scope references follow the new numbering;
 its completed/reviewed checkpoints and addenda remain historical evidence.
-The next possible execution assignment is still milestone 3. Later work must
-bound aggregate training compute/storage and choose the final augmentation recipe
+The next possible execution assignment is milestone 3, augmentation only. Later
+work must bound aggregate training compute/storage and choose the final augmentation recipe
 and training-duration rule using development evidence.
 
 ## Work-package links
@@ -529,7 +542,7 @@ and training-duration rule using development evidence.
   final assignments, interactive viewer, review/improvement, and separate notebook/
   public-module/helper organization verified.
 - [003 — Configurable data augmentation](plans/003-data-augmentation.md):
-  planned milestone 4; optional transformations, instance-safe geometry, per-run
+  planned milestone 3; optional transformations, instance-safe geometry, per-run
   materialization, checks, and a visualization notebook. No implementation or
   augmentation generation has been performed.
 
