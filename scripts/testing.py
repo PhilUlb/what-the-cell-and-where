@@ -1,5 +1,7 @@
 """Public verification entry points for ``02_tests.ipynb`` and terminal use."""
 
+import json
+
 from .helpers import environment_helper as _environment
 from .helpers import input_helper as _inputs
 from .helpers import prepared_data_helper as _prepared
@@ -166,3 +168,50 @@ def execute_tests_notebook(allow_missing_inputs=False):
         parameter_tag="test-parameters",
         parameters={"allow_missing_inputs": bool(allow_missing_inputs)},
     )
+
+
+def verify_augmentation_data(run_dir=None, allow_missing=True):
+    """Verify a saved augmentation run without requiring a model or training.
+
+    Parameters
+    ----------
+    run_dir : str, pathlib.Path or None, default None
+        Owning run to verify. None reads data/checks/augmentation_latest.json,
+        written only by successful diagnostic example generation.
+    allow_missing : bool, default True
+        If no diagnostic pointer exists yet, return an explicit pending result so
+        the earlier setup/preparation checks remain usable before milestone 3.
+
+    Returns
+    -------
+    dict
+        Actual persisted-array, provenance, reference and partition checks, or an
+        explicit pending status. No missing run is represented as successful.
+
+    Raises
+    ------
+    FileNotFoundError, ValueError
+        Strict-mode outputs are missing or present output/reference checks fail.
+
+    Notes
+    -----
+    Requires prepared originals and a completed augmentation run for success.
+    Uses the augmentation work block's public verifier and writes its actual
+    result to data/checks/augmentation_data.json. This readback does not replace
+    independent fresh-process regeneration or live notebook-control evidence.
+    """
+    from .data_augmentation import verify_augmentation_run
+
+    pointer = _CHECKS_DIR / "augmentation_latest.json"
+    if run_dir is None and not pointer.exists():
+        if not allow_missing:
+            raise FileNotFoundError("Run 03_data_augmentation.ipynb first.")
+        result = {
+            "status": "pending",
+            "reason": "No saved augmentation diagnostic run yet.",
+        }
+    else:
+        run_dir = run_dir or json.loads(pointer.read_text())["run_dir"]
+        result = {**verify_augmentation_run(run_dir), "run_dir": str(run_dir)}
+    _write_json(_CHECKS_DIR / "augmentation_data.json", result)
+    return result

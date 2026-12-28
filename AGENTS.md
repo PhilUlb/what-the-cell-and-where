@@ -38,8 +38,10 @@ Apply the same separation using appropriate modules for a user-requested languag
 
 Each distinct user-facing work block has its own notebook. The current blocks
 are `01_data_preparation.ipynb` (data preparation, focused exploratory analysis,
-and splitting) and `02_tests.ipynb` (environment, implementation, and prepared-data
-checks). A notebook represents a coherent work block; individual parameter sets,
+and splitting), `02_tests.ipynb` (environment, implementation, and prepared-data
+checks), and `03_data_augmentation.ipynb` (augmentation configuration, finite
+diagnostics, and visual inspection). A notebook represents a coherent work block;
+individual parameter sets,
 CV folds, or repetitions do not require duplicate notebooks.
 
 Keep production Python code under the root-level `scripts/` directory, rather
