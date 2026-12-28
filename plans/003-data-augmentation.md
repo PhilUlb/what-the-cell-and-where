@@ -1,9 +1,9 @@
 # 003 — Configurable data augmentation
 
-Status: planned, not implemented. This package implements the newly inserted
-**milestone 4**, after minimal training infrastructure (milestone 3) and before
-instance separation/evaluation (now milestone 5). Package IDs count saved plans,
-not milestones; 003 is the next available ID. No milestone-3 plan exists yet.
+Status: planned, not implemented. This package covers **milestone 3**, immediately
+after data preparation and before U-Net implementation, MLflow, and training in
+milestone 4. The user's ordering correction supersedes the initial plan published
+in PR #6; package ID 003 is preserved. No milestone-4 training plan exists yet.
 
 ## Origin, goal, and boundary
 
@@ -11,28 +11,32 @@ The user requested a dedicated augmentation milestone covering all transformatio
 discussed in chat, their checks, and a notebook for visual inspection. They also
 requested configurable selection by later training runs, fresh generation and
 storage within each run, no cache, and no exhaustive collection of combinations.
-The user explicitly deferred selection of the first training augmentation recipe.
+The user explicitly deferred selection of the first training augmentation recipe
+and subsequently clarified that all augmentation capability must be implemented
+before work on the U-Net, MLflow, or training. There is no unaugmented training
+stage. This plan therefore has no dependency on a trainer or experiment tracker.
 The present assignment authorizes planning/documentation and commit/push/PR/merge
 only; it does not authorize executing this package.
 
 Provide a small, composable augmentation capability that transforms images and
 their deduplicated instance references correctly and can be selected in the
-existing training configuration. Keep originals, fixed test membership, and
-full-image evaluation unchanged. Separate instance masks remain the reference
+future training configuration through a standalone public API. Keep originals,
+fixed test membership, and full-image evaluation unchanged. Separate instance masks remain the reference
 even if a model uses their foreground union as a training target; that model-target
 choice is not settled by this augmentation plan.
 
 Include operation implementations, configuration validation, seeded generation,
 finite run-local image/mask materialization and replay, focused checks, an
-interactive visual notebook, and integration into milestone 3's training data
-path. No optimizer steps, training comparisons, instance-separation algorithm,
-competition-metric implementation, first-training recipe selection, exhaustive
+interactive visual notebook, and a documented standalone output contract for the
+later training data path. Actual trainer/MLflow integration belongs to milestone 4.
+No U-Net implementation, MLflow setup, optimizer steps, training comparisons,
+instance-separation algorithm, competition-metric implementation, first-training recipe selection, exhaustive
 augmentation search, cross-run cache/reuse, or tiled full-image inference belongs
 to this package. The latter is not required merely because training supports crops.
 
 Expected executing-agent work for eventual implementation: approximately
-**6–10 hours**, assuming milestone 3 exposes a usable training configuration/data
-path and the locked environment supports the selected operations. This is agent
+**6–10 hours**, assuming the completed milestone-2 interfaces can be reused and
+the locked environment supports the selected operations. This is agent
 work, not training runtime. No model-training budget is requested here. Verify
 only a small documented example set rather than materializing the full dataset.
 
@@ -40,9 +44,10 @@ only a small documented example set rather than materializing the full dataset.
 
 - Milestones 1 and 2 are complete. Reuse the current annotation reader, separate
   mask decoder, saved split loader, provenance helpers, and notebook executor.
-- Milestone 3 is not implemented at planning time. Its concrete configuration,
-  run-directory, MLflow, and data-loader interfaces must be inspected before this
-  package starts; integrate with them rather than creating a parallel runner.
+- This milestone is not implemented at planning time. U-Net, training, and MLflow
+  do not exist yet and are not prerequisites. Implement ordinary functions for
+  configuration, joint transformation, and run-local output; milestone 4 will
+  consume them rather than duplicating augmentation inside a trainer.
 - Original input identity is
   `c51ee5e12fd963f7b53f4369707a2b90ff05315256379fe818896371c3600e38`.
   The current derived reference has 73,470 instances after 115 exact image-local
@@ -84,13 +89,17 @@ Arbitrary-angle rotation and additional augmentation families are not required.
 
 ## Configuration and run-storage contract
 
-Use a plain ordered configuration within the existing training parameters. It
+Use a plain ordered standalone configuration that later training can embed. It
 contains the selected operation names, enabled flags/probabilities, parameter
 values or bounded distributions, augmentation seed, and a finite number of
 variants per source image. Record the policy for retaining originals and sampling
 original/augmented examples when a later training recipe is selected. Reject
 unknown operations, invalid ranges, unbounded generation, and incompatible shapes
-before writing outputs. An empty selection preserves milestone 3's data path.
+before writing outputs. An empty selection provides an identity reference for
+checks and visual comparison. Later training must use an enabled augmentation
+recipe; the identity option does not establish an unaugmented training baseline.
+Individual operations remain independently optional, and later recipes may retain
+original examples alongside augmented variants according to their sampling policy.
 
 Operation order matters: a crop before an elastic deformation is a different
 recipe from the reverse order. Derive draws reproducibly from stable source and
@@ -106,10 +115,12 @@ generates its own outputs even when recipe and seed match a previous run. A
 directory's existence is not permission to load another run's augmented data.
 Later per-epoch resampling or cross-run reuse requires a separate decision.
 
-Reuse milestone 3's actual run root. The intended logical layout is:
+Accept an explicit run directory without depending on MLflow or a training
+runner. Diagnostic runs can use `data/runs/<run_id>/`; later training supplies
+its own run directory to the same API. The intended logical layout is:
 
 ```text
-data/<existing-run-root>/<run_id>/augmentation/
+data/runs/<run_id>/augmentation/
   configuration.json
   manifest.json
   checks.json
@@ -122,9 +133,9 @@ recorded pixel precision and overlapping instances. The manifest identifies inpu
 annotation policy, immutable split/context, actual executed source/environment,
 seed, generated sample IDs, source image/group/role/retained CSV rows, output
 geometry, realized transforms, truncations/removals, paths, and content checksums.
-Reference the files from the existing MLflow run without making duplicate full
-datasets solely for logging. A preview uses its own clearly marked diagnostic
-run directory and never silently becomes a training dataset.
+Keep the manifest usable by later MLflow logging without implementing that
+logging or duplicating full datasets here. A preview uses its own clearly marked
+diagnostic run directory and never silently becomes a training dataset.
 
 Before generating, report the requested finite output count and estimated storage;
 check actual count/bytes afterwards. Later experiment assignments must bound their
@@ -150,11 +161,13 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
   policy also applies to clipping caused by scaling or later composition steps.
 - Record original versus newly introduced crop/clip borders and per-step affected
   instances. Padding must have an explicit image fill and target/loss-validity
-  convention shared with the training data path; do not invent biological labels
-  for synthetic padding. Scaling/deformation need not conserve mask area.
-- Crop size, native shape after rotation, scaling output canvas, and later model
-  padding must be compatible with the existing data loader. Make any batch padding
-  and loss exclusion explicit; do not silently resize all images to a square.
+  convention recorded in the standalone output contract for later training; do
+  not invent biological labels for synthetic padding. Scaling/deformation need
+  not conserve mask area.
+- Record crop size, native shape after rotation, scaling output canvas, and any
+  validity mask in the standalone output contract. Model/batch padding and loss
+  handling are integrated in milestone 4; do not implement a speculative data
+  loader or silently resize all images to a square here.
 - Only a context's training members become augmented training inputs. Validation
   and test predictions are evaluated at the agreed original full-image geometry.
   Notebook inspection may use development images; fixed test images stay excluded
@@ -163,7 +176,7 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
 
 ## Planned implementation and interface
 
-- `04_data_augmentation.ipynb`: English narrative, configuration/seed/source-image
+- `03_data_augmentation.ipynb`: English narrative, configuration/seed/source-image
   choices, calls, and displays only. Provide image selection, operation selection,
   meaningful parameter controls, seed/regeneration control, and overlay opacity.
   Show original and transformed image/masks side by side, source-instance colors,
@@ -177,9 +190,10 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
 - `scripts/helpers/augmentation_helper.py`: joint transforms and seeded composition.
   Add a thematic storage/visualization helper only if the resulting responsibility
   warrants it; reuse current general helpers and avoid circular imports.
-- The actual milestone-3 training module: accept the augmentation configuration
-  and consume the resulting run-local data through the same shared helper/API
-  used by the notebook. Do not duplicate transforms inside the training loop.
+- Document the public input/output contract for later training: source membership,
+  configuration, run directory, output images/instance masks, shape/dtype, validity,
+  and provenance. Milestone 4 integrates this same API into the training module
+  and MLflow. Do not create a training module or trainer adapter in this package.
 - `tests/test_data_augmentation.py` and the existing testing public module/notebook:
   ordinary tests remain under `tests/`; expose actual results via `02_tests.ipynb`.
 - Update source-provenance collection for the new notebook and implementation,
@@ -188,20 +202,21 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
 
 ## Ordered work for a later execution assignment
 
-- [ ] **1. Reconcile prerequisites.** Inspect milestone 3's delivered interfaces,
+- [ ] **1. Reconcile prerequisites.** Inspect milestone 2's delivered interfaces,
   current records, original/reference identities, saved splits, existing outputs,
-  environment overrides, and library compatibility. Confirm the smallest usable
-  integration and document bounded example-generation/storage parameters.
+  environment overrides, and library compatibility. Define the smallest standalone
+  API and bounded example-generation/storage parameters without requiring training.
 - [ ] **2. Implement configuration and operation semantics.** Provide all required
   operations, the empty-selection path, ordered seeded composition, valid ranges,
-  image/mask alignment, crop/clip/overlap policy, and model-compatible shape rules.
+  image/mask alignment, crop/clip/overlap policy, and explicit output-shape rules.
 - [ ] **3. Implement finite run-local materialization and replay.** Generate only
   requested variants, save actual pairs and full provenance, reject conflicts,
   record counts/bytes, and independently regenerate selected examples without
   reading another run's augmented files.
-- [ ] **4. Integrate the existing training data path.** Connect the same selection
-  to the training configuration/MLflow metadata. Check a materialized batch and
-  the empty-selection path without training a model or selecting a recipe.
+- [ ] **4. Verify the standalone handoff contract.** Read back materialized
+  images/masks, shapes/dtypes, validity and provenance, and test the identity path.
+  Document how milestone 4 will consume the API without implementing its model,
+  data loader, training configuration, or MLflow integration.
 - [ ] **5. Provide visual inspection.** Implement the dedicated notebook and its
   controls, single-operation gallery, and selected compositions on a small saved
   development example set covering all three cell types. Include boundary cases.
@@ -220,7 +235,7 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
 | C4 | A fixed small real-data set covers all three cell types and every operation, plus a few chosen compositions. Saved overlays and live controls expose alignment, truncation, and morphology; visual plausibility is not claimed as biological validation or model-quality evidence. |
 | C5 | Fresh-process regeneration with the same configuration/draws reproduces the selected saved examples within a declared justified numerical contract. Exact discrete-mask/ID replay is checked; any image tolerance is explicit. Changed seeds produce variation for suitable stochastic examples. Replay uses a distinct new directory and no previous augmented files. |
 | C6 | Each diagnostic run owns only its requested finite samples with actual image/mask files, manifest, resolved configuration, replay state, and checksums. Counts/bytes and preservation/conflict checks pass; no shared cache or exhaustive combination materialization exists. |
-| C7 | The existing training configuration accepts selection/disablement, and the data loader consumes a materialized batch with correct targets/shapes/validity masks. Baseline/CV/final source membership is inherited; no validation/test derivative is used for training or evaluation. No optimizer step is needed. |
+| C7 | The standalone API accepts operation selection/disablement and an explicit run directory. Saved images/masks, shapes/dtypes, validity and provenance can be read back without a model, trainer, or MLflow. Baseline/CV/final source membership is inherited; no validation/test derivative is designated as training or evaluation data. The documented handoff supports milestone 4's later integration. |
 | C8 | The dedicated notebook executes in order in a fresh project kernel; a separate executed copy and source/environment identity are saved under `data/`. The source has no implementation definitions. Widget behavior is checked separately from headless execution. README gives a verified noninteractive command. |
 | C9 | Relevant Ruff/tests pass, the data root remains ignored, and originals/manifest/frozen test membership remain unchanged. The brief/plan report actual evidence and limitations without claiming an augmentation benefit or choosing the first training recipe. |
 
@@ -230,8 +245,9 @@ few order-sensitive compositions are more useful than many random previews.
 
 ## Stop conditions and handoff
 
-- If milestone 3's configuration/data path is absent, leave integration pending;
-  do not implement milestone 3 or invent a second training framework here.
+- Do not start the U-Net, MLflow, or training as a dependency workaround. A missing
+  trainer is expected; this milestone must be independently complete before
+  milestone 4 begins.
 - If original/reference/split identities differ, preserve existing evidence and
   diagnose the mismatch; do not regenerate a new reference to obtain a pass.
 - If an operation cannot preserve annotation identity/alignment or bounded replay,
@@ -243,7 +259,8 @@ few order-sensitive compositions are more useful than many random previews.
   the generation budget. Saved previews do not alone prove live widget behavior.
 - Stop after verified augmentation capability or a supported pending/blocked
   checkpoint. Training recipe selection, quality comparisons, cross-run reuse,
-  tiled inference, and milestones 5–7 require their own assignment.
+  trainer/MLflow integration, tiled inference, and milestones 4–7 require their
+  own assignment. No training run without augmentation is introduced by this plan.
 
 ## Planning outcome, evidence, and deferred choices
 
@@ -259,12 +276,30 @@ completed plans are aligned without rewriting their reviewed outcomes. The first
 training recipe, strengths/probabilities, variant count, original/augmented
 sampling, experiment-wide storage budget, and any cross-run reuse remain deferred.
 No numerical quality improvement is an acceptance requirement for this package.
-Documentation verification passed for 20 local links/heading anchors, the seven
+The initial planning revision published through
+[PR #6](https://github.com/PhilUlb/what-the-cell-and-where/pull/6) passed
+documentation verification for 20 local links/heading anchors, the seven
 milestone numbers and their new mapping, the complete operation list, planned-only
 status, preservation of earlier implementation/review checkpoints, and the
 four-document change boundary. The checks used this Lab's `.venv` interpreter;
 whitespace checks also passed. No augmentation execution results, model checks,
-or additional review have been produced; unchanged experiments were not rerun.
+or additional review were produced; unchanged experiments were not rerun.
+
+### Ordering correction before implementation
+
+The user clarified after PR #6 that augmentation must be milestone 3 and complete
+before the U-Net, MLflow, and any training work in milestone 4. The initial plan's
+dependency on existing training infrastructure was therefore incorrect. This
+revision keeps package ID 003 and the operation/storage/reference contracts,
+renames the planned notebook to `03_data_augmentation.ipynb`, and replaces training
+integration checks with a standalone public API and saved-output checks. Actual
+training/MLflow integration moves to milestone 4, whose training runs must use an
+augmentation recipe. Identity examples remain useful for checks and visualization.
+The first training recipe remains deferred; no implementation has begun.
+Documentation checks for this corrected state passed: 20 local links/anchors,
+the new milestone ordering, standalone prerequisites, the planned notebook name,
+unchanged operation set and historical checkpoints, and a three-document-only
+change scope. No augmentation or training execution was required.
 
 Supporting references for implementation, not a mandatory new library selection:
 
