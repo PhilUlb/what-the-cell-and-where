@@ -1,6 +1,6 @@
 # 003 — Configurable data augmentation
 
-Status: planned, not implemented. This package covers **milestone 3**, immediately
+Status: complete. This package covers **milestone 3**, immediately
 after data preparation and before U-Net implementation, MLflow, and training in
 milestone 4. The user's ordering correction supersedes the initial plan published
 in PR #6; package ID 003 is preserved. No milestone-4 training plan exists yet.
@@ -15,8 +15,10 @@ The user explicitly deferred selection of the first training augmentation recipe
 and subsequently clarified that all augmentation capability must be implemented
 before work on the U-Net, MLflow, or training. There is no unaugmented training
 stage. This plan therefore has no dependency on a trainer or experiment tracker.
-The present assignment authorizes planning/documentation and commit/push/PR/merge
-only; it does not authorize executing this package.
+The initial assignment authorized planning/documentation and its publication only.
+The user subsequently explicitly assigned this corrected package's implementation,
+all augmentations/checks/notebook, and commit/push/PR/merge. Execution stops at
+milestone 3; no model, MLflow, or later training work is assigned.
 
 Provide a small, composable augmentation capability that transforms images and
 their deduplicated instance references correctly and can be selected in the
@@ -174,7 +176,7 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
   from previews, parameter choice, and augmentation diagnostics. No derivatives
   cross an image/group/fold/role boundary.
 
-## Planned implementation and interface
+## Implementation and interface
 
 - `03_data_augmentation.ipynb`: English narrative, configuration/seed/source-image
   choices, calls, and displays only. Provide image selection, operation selection,
@@ -185,11 +187,16 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
   finite saved gallery available when live widgets are unavailable headlessly.
 - `scripts/data_augmentation.py`: notebook-facing public entry points for example
   generation, configuration validation/materialization, visualization, and fresh
-  notebook execution, with substantive docstrings. Final names follow the actual
-  implementation rather than creating placeholder APIs now.
-- `scripts/helpers/augmentation_helper.py`: joint transforms and seeded composition.
-  Add a thematic storage/visualization helper only if the resulting responsibility
-  warrants it; reuse current general helpers and avoid circular imports.
+  notebook execution, with substantive docstrings. The public calls are
+  `validate_augmentation_configuration`, `augment_instances`, `augmentation_options`,
+  `materialize_augmentations`, `load_augmented_sample`, `verify_augmentation_run`,
+  `generate_augmentation_examples`, `augmentation_gallery`,
+  `create_augmentation_viewer`, and `execute_augmentation_notebook`.
+- `scripts/helpers/augmentation_helper.py`: configuration and joint seeded transforms.
+  Actual run storage/reference/replay contracts are grouped in
+  `augmentation_storage_helper.py`; comparison rendering, gallery exports and live
+  controls are in `augmentation_visualization_helper.py`. These are current
+  responsibilities, not extension scaffolding. Existing general helpers are reused.
 - Document the public input/output contract for later training: source membership,
   configuration, run directory, output images/instance masks, shape/dtype, validity,
   and provenance. Milestone 4 integrates this same API into the training module
@@ -200,27 +207,27 @@ Preserve conflicting existing outputs and fail instead of overwriting them.
   and update README reproduction commands and this plan/`LAB.md` with evidence.
   Do not overwrite or misrepresent the earlier unchanged verification checkpoints.
 
-## Ordered work for a later execution assignment
+## Implementation steps
 
-- [ ] **1. Reconcile prerequisites.** Inspect milestone 2's delivered interfaces,
+- [x] **1. Reconcile prerequisites.** Inspect milestone 2's delivered interfaces,
   current records, original/reference identities, saved splits, existing outputs,
   environment overrides, and library compatibility. Define the smallest standalone
   API and bounded example-generation/storage parameters without requiring training.
-- [ ] **2. Implement configuration and operation semantics.** Provide all required
+- [x] **2. Implement configuration and operation semantics.** Provide all required
   operations, the empty-selection path, ordered seeded composition, valid ranges,
   image/mask alignment, crop/clip/overlap policy, and explicit output-shape rules.
-- [ ] **3. Implement finite run-local materialization and replay.** Generate only
+- [x] **3. Implement finite run-local materialization and replay.** Generate only
   requested variants, save actual pairs and full provenance, reject conflicts,
   record counts/bytes, and independently regenerate selected examples without
   reading another run's augmented files.
-- [ ] **4. Verify the standalone handoff contract.** Read back materialized
+- [x] **4. Verify the standalone handoff contract.** Read back materialized
   images/masks, shapes/dtypes, validity and provenance, and test the identity path.
   Document how milestone 4 will consume the API without implementing its model,
   data loader, training configuration, or MLflow integration.
-- [ ] **5. Provide visual inspection.** Implement the dedicated notebook and its
+- [x] **5. Provide visual inspection.** Implement the dedicated notebook and its
   controls, single-operation gallery, and selected compositions on a small saved
   development example set covering all three cell types. Include boundary cases.
-- [ ] **6. Verify and record.** Run focused tests and Ruff; verify replay in fresh
+- [x] **6. Verify and record.** Run focused tests and Ruff; verify replay in fresh
   processes, execute the notebook in order in a fresh Lab kernel, inspect live
   controls, save separate executed evidence under its diagnostic run, and document
   the actual noninteractive command, outcomes, and limitations.
@@ -301,7 +308,113 @@ the new milestone ordering, standalone prerequisites, the planned notebook name,
 unchanged operation set and historical checkpoints, and a three-document-only
 change scope. No augmentation or training execution was required.
 
-Supporting references for implementation, not a mandatory new library selection:
+## Implementation outcome and evidence
+
+Execution completed on 2026-12-28 under the user's explicit implementation and
+publication assignment. All C1–C9 criteria have supporting evidence below; no
+training recipe, U-Net, trainer, MLflow setup, or model-quality comparison was added.
+
+- **C1–C3:** all eleven operations are implemented with ordered configuration,
+  bounded parameters/probabilities, identity/disablement, source-keyed PCG64 draws,
+  separate overlapping boolean masks, stable int64 CSV-row identities, exact
+  crop/scale clipping reports, empty-only mask removal and invalid-padding masks.
+  Scaling uses bilinear pixels/nearest masks and optional centered original canvas;
+  elastic deformation uses one bicubic coarse field per axis, boundary taper,
+  coordinate clamping and shared image/mask sampling. Intensity outputs are float32
+  clipped to [0,1]. Geometry may change area/topology; coincident resampled masks
+  are reported and remain separate. The 16 new tests include independent asymmetric
+  coordinates, inverse rotations/flips, overlap/disconnected fragments, empty masks,
+  padding, equations/impulse blur, RNG independence, bounds, and every-operation
+  lossless storage roundtrips.
+- **C4/C8:** `03_data_augmentation.ipynb` ran all seven code cells in order in a
+  fresh `what-the-cell-uv` kernel. Actual selected baseline-training originals are
+  `c362cb822d6b` (cort, 31 instances), `ebaa75979438` (astro, 77), and
+  `f25af915d4e8` (shsy5y, 349). Twelve individual/identity recipes plus two selected
+  crop/elastic orders produce 42 pairs. Executed notebook/source report, standalone
+  HTML gallery, 42 PNG comparisons and realized traces are under
+  `data/runs/milestone3-verified/`. Saved rotation/crop/elastic comparisons were
+  visually inspected across all types. A live JupyterLab check on the same public
+  viewer verified crop output changing from 390x528/22 cells to 260x528/16 cells,
+  image/operation choice, parameter controls, visible seed increment and changed
+  noise draws, opacity 0/1, invalid-JSON rejection/recovery and selected
+  scale/flip/gamma composition. Astro overlays retained 77 separate cells and
+  displayed 101,764 invalid-padding pixels with stable colors and alignment.
+  `data/checks/milestone3/live-ui.json` and `live-widget-check.executed.ipynb`
+  preserve observations and the actual UI harness. The temporary localhost server
+  was stopped and its temporary root notebook moved to the evidence directory.
+- **C5/C6:** `verify_augmentation_run` ran in a separate fresh Python process and
+  regenerated all 42 pairs directly from originals under
+  `data/runs/milestone3-independent-replay/`, with no previous augmented files as
+  generation inputs. Typed float32 pixels, logical boolean masks/validity, IDs,
+  draws and content identity match exactly; no tolerance was needed. Sample files
+  total **25,187,163 bytes** in each run, against a printed conservative
+  uncompressed estimate of 381,795,760 bytes and a 1 GiB sample budget. The main
+  executed run including gallery/PNG/notebook copies totals 126,985,669 bytes.
+  There is no shared cache or combination enumeration. Conflict, budget and
+  tampering tests passed. Replay evidence is
+  `data/checks/milestone3/fresh-replay.json` and the replay run's comparison JSON.
+- **C7:** actual public materialization/readback/reference verification passed for
+  the baseline context, CV fold 1, and full-development final-training context.
+  Saved 468x634 examples retain source group/role, IDs, dtypes and validity. Evidence:
+  `data/checks/milestone3/handoff-contexts.json` and
+  `data/runs/milestone3-handoff-{baseline,cv3,final}/`. No optimizer step was taken.
+- **C9:** the updated `02_tests.ipynb` ran seven cells in a separate fresh kernel,
+  including actual MPS arithmetic, Ruff lint/format, all **31** tests, full
+  original-byte/derived-reference/split replay, and saved augmentation checks.
+  Current check/execution reports are under `data/checks/`; earlier top-level
+  check evidence was copied to `data/checks/milestone3/pre-augmentation-checks/`
+  before refresh. Nineteen protected manifest/CSV/reference/assignment files match
+  `preservation_baseline.json`; original PNGs also pass full manifest verification.
+  No dependencies or interpreter/lockfile changed; raw data, test membership and
+  `archive/` are preserved and data remains ignored/untracked. The preparation
+  notebook/source behavior is unchanged; its valid earlier evidence is reused.
+
+Current actual source identity:
+`56a47909cf7e2b72596f39707d37ab86135d62f084c5316bd1fa552b184f4db7`.
+Diagnostic/replay content identity:
+`dab725c2d57a4739d39abd8342b99149dcd31537b466dbd3b58d897f1867096e`.
+The saved source snapshot covers all three user-facing source notebooks, all
+production/helpers, the Python pin and dependency files, including uncommitted
+implementation at execution time. Input and split identities remain those of the
+existing prepared data; no splits were regenerated.
+
+The first real-data attempt correctly failed its storage identity check because
+Pillow's resized boolean masks can represent true with byte 255, while unpacking
+uses byte 1. Logical masks were equal but the original raw-byte hash differed.
+The correction normalizes resized booleans and hashes boolean logical bits, with
+an every-operation save/load regression test. Failed run/evidence is preserved at
+`data/runs/milestone3-verification/`; the fresh successful run and independent
+replay above verify the correction. This is a fixed execution error, not a
+negative augmentation-quality finding. No repeated identical failure was used as
+a substitute for diagnosis.
+
+The README documents the actual fresh-kernel/replay commands and standalone API.
+Final integrity checks also passed for 33 local links/anchors, ten substantive
+public docstrings, notebook-only prose/parameters/calls with one associated project
+module each, unexecuted source notebooks, current execution/test fingerprints,
+the 19-file preservation baseline, ignored/untracked data and unchanged environment,
+archive and preparation source. Evidence: `data/checks/milestone3/final-integrity.json`.
+The implementation command used for the successful notebook was:
+
+```sh
+UV_CACHE_DIR="$PWD/.uv-cache" uv run --locked python -c 'from scripts.data_augmentation import execute_augmentation_notebook; print(execute_augmentation_notebook(run_dir="data/runs/milestone3-verified"))'
+```
+
+The independent replay was:
+
+```sh
+uv run --locked python -c 'from scripts.data_augmentation import verify_augmentation_run; print(verify_augmentation_run("data/runs/milestone3-verified", replay_dir="data/runs/milestone3-independent-replay"))'
+```
+
+Those evidence directories now exist and are protected against overwrite; use
+new run paths or the README's automatically unique notebook command for another
+execution. Native project-kernel/MPS checks ran outside the restrictive agent
+sandbox, consistent with the previously observed setup limitation. UI visual
+checks do not establish biology or a benefit of any augmentation. Numerical
+training repeatability remains untested. Stop here; milestone 4 is a possible
+next assignment, with training augmentation selection and resource budgets open.
+
+## Supporting references
 
 - [Torchvision joint image/instance-mask transformation example](https://docs.pytorch.org/vision/stable/auto_examples/transforms/plot_transforms_e2e.html).
 - [Torchvision transform families](https://docs.pytorch.org/vision/stable/transforms.html).

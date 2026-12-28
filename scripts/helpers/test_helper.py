@@ -13,6 +13,7 @@ from .provenance_helper import source_paths
 
 def run_implementation_checks(output_dir=CHECKS_DIR):
     """Run Ruff lint/format and unittest checks without defining notebook tests."""
+    notebooks = [path.name for path in sorted(LAB_ROOT.glob("[0-9][0-9]_*.ipynb"))]
     commands = [
         [
             sys.executable,
@@ -21,8 +22,7 @@ def run_implementation_checks(output_dir=CHECKS_DIR):
             "check",
             "scripts",
             "tests",
-            "01_data_preparation.ipynb",
-            "02_tests.ipynb",
+            *notebooks,
         ],
         [
             sys.executable,
@@ -32,8 +32,7 @@ def run_implementation_checks(output_dir=CHECKS_DIR):
             "--check",
             "scripts",
             "tests",
-            "01_data_preparation.ipynb",
-            "02_tests.ipynb",
+            *notebooks,
         ],
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
     ]

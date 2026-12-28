@@ -57,13 +57,12 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment corrects the milestone ordering: augmentation is
-  milestone 3 and must be complete before U-Net implementation, MLflow setup,
-  and training begin in milestone 4. Revise this brief and plan 003, then publish
-  the corrected documentation through the authorized workflow: commit/push on
-  `codex/refactor/dev`, then create/merge its PR into `codex/refactor/integrate`.
-  This authorizes documentation and its publication only, not implementation,
-  dependency setup, augmentation generation, or training.
+- The user assigned implementation of milestone 3 under corrected plan 003,
+  including all augmentations, checks, the visual notebook, and commit/push/PR/merge
+  through `codex/refactor/dev` into `codex/refactor/integrate`. Augmentation is
+  complete before U-Net implementation, MLflow setup, or training in milestone 4.
+  The current package performs no model training and selects no first-training
+  augmentation recipe. No later milestone is assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -218,6 +217,9 @@ until selected for planning or execution.
    enumeration of all combinations. This milestone selects no first-training
    recipe and performs no model training or quality comparison. Details are in
    [plan 003](plans/003-data-augmentation.md).
+   **Complete:** all eleven optional operations, finite run-owned storage,
+   42 real-data examples and exact independent replay, 31 passing tests, and
+   fresh-kernel/actual live-widget evidence are recorded in that plan.
 4. **Minimal PyTorch U-Net training infrastructure with augmentation.** Start
    only after milestone 3 is complete. Implement the from-scratch model, data
    loading, seeded training/validation, checkpoint save/load, and local MLflow
@@ -451,11 +453,13 @@ reproducibility. These are scoping references, not a selected PyTorch version.
 
 ## Current checkpoint and next focus
 
-The revised seven-milestone roadmap is accepted. **Milestones 1 and 2 are complete.**
+The revised seven-milestone roadmap is accepted. **Milestones 1–3 are complete.**
 The current
 user-facing work blocks are [01_data_preparation.ipynb](01_data_preparation.ipynb)
-and [02_tests.ipynb](02_tests.ipynb), backed by
-`scripts/data_preparation.py` and `scripts/testing.py`. Production implementations
+and [02_tests.ipynb](02_tests.ipynb), now joined by
+[03_data_augmentation.ipynb](03_data_augmentation.ipynb), backed by
+`scripts/data_preparation.py`, `scripts/testing.py`, and `scripts/data_augmentation.py`.
+Production implementations
 are grouped in thematic `scripts/helpers/*_helper.py` files; the former root
 Python files and combined notebook are superseded without forwarding shims.
 `AGENTS.md` records the fixed public/internal separation and public-docstring
@@ -483,7 +487,7 @@ Every development group validates once and trains twice in CV. The persistent
 Input/source/configuration identity and exact memberships are saved under
 `data/splits/`; current bundle IDs and regeneration commands are in plan 002.
 
-Both current notebooks passed once in independent fresh project kernels: the
+At the milestone-2 checkpoint both notebooks passed in fresh project kernels: the
 preparation notebook executed five code cells in order, and the tests notebook
 executed six, including actual MPS arithmetic, Ruff lint/format, all 15 unittest
 cases, original-byte verification, and prepared-reference/provenance/split replay.
@@ -494,7 +498,7 @@ independently checked the single associated project import per notebook, public
 docstrings, source/execution identities, and preservation against the baseline.
 Original CSV/manifest/frozen-reference and every assignment CSV remain
 byte-identical; inventory identity, 73,470 retained masks, and 115 removals also
-match. Current source identity is
+match. That milestone-2 source identity was
 `a3e9ce85192cc07d940cacfadb9e928c06dc83a73fe8ccbb30650e35ba7e67ad`.
 The 115-pair dense comparisons and unchanged live UI-control evidence from the
 earlier revision remain applicable. The initial review/improvement and later
@@ -529,9 +533,43 @@ storage; the first-training recipe and cross-run reuse remain deferred. No sourc
 notebook, production/test code, dependency, data, or model execution was changed
 for this rescope. Plan 002's forward scope references follow the new numbering;
 its completed/reviewed checkpoints and addenda remain historical evidence.
-The next possible execution assignment is milestone 3, augmentation only. Later
-work must bound aggregate training compute/storage and choose the final augmentation recipe
-and training-duration rule using development evidence.
+The user subsequently assigned execution of plan 003. Milestone 3 is now complete:
+all eleven operations, ordered configuration, finite per-run materialization,
+lossless overlapping-mask storage, crop/clip provenance, validity masks, saved
+comparisons, and live controls are implemented without adding dependencies or a
+trainer. The three diagnostic training images are `c362cb822d6b` (cort, 31 cells),
+`ebaa75979438` (astro, 77), and `f25af915d4e8` (shsy5y, 349). Identity, individual
+operations, and two explicit crop/elastic orders produce 42 saved pairs, totaling
+25,187,163 sample bytes. The full executed notebook/gallery run is
+`data/runs/milestone3-verified/`; an independent fresh-process regeneration under
+`data/runs/milestone3-independent-replay/` matches all typed arrays, masks, IDs,
+draws and content identity exactly. Content identity is
+`dab725c2d57a4739d39abd8342b99149dcd31537b466dbd3b58d897f1867096e`;
+actual source identity is
+`56a47909cf7e2b72596f39707d37ab86135d62f084c5316bd1fa552b184f4db7`.
+
+Both the augmentation and updated tests notebooks executed seven code cells in
+fresh project kernels. Ruff and all 31 tests passed, including 16 augmentation
+tests. The tests notebook also passed actual MPS arithmetic and saved-reference
+replay. Live JupyterLab interaction verified crop parameters, image/operation
+selection, seed changes, opacity, composition/error recovery and aligned instance
+panels; evidence is under `data/checks/milestone3/`. Real public-API handoff checks
+passed for baseline, CV fold 1, and final-training contexts without training a
+model. Nineteen protected manifest/CSV/reference/membership files remain identical;
+original image bytes also passed full manifest verification. Earlier check outputs
+were preserved before refresh. The first run exposed Pillow's noncanonical true
+byte representation in mask hashing; logical boolean hashing/normalization and
+per-operation storage-roundtrip checks corrected it. Its failed evidence remains
+under `data/runs/milestone3-verification/` and is not completion evidence.
+
+Limits remain explicit: diagnostics do not establish biological realism or
+augmentation benefit; deformation/resampling can change area, remove tiny masks
+or make distinct masks coincide, which is recorded without merging IDs. No source
+notebook contains processing definitions; no input/split was regenerated, no data
+is tracked, and no training or MLflow setup occurred. The next possible assignment
+is milestone 4, U-Net/MLflow/training using the completed augmentation API. Training
+selection, aggregate compute/storage budget and epoch schedule still need their
+own bounded assignment. Details, commands and evidence are in plan 003 and README.
 
 ## Work-package links
 
@@ -542,9 +580,9 @@ and training-duration rule using development evidence.
   final assignments, interactive viewer, review/improvement, and separate notebook/
   public-module/helper organization verified.
 - [003 — Configurable data augmentation](plans/003-data-augmentation.md):
-  planned milestone 3; optional transformations, instance-safe geometry, per-run
-  materialization, checks, and a visualization notebook. No implementation or
-  augmentation generation has been performed.
+  complete milestone 3; all optional transformations, instance-safe geometry,
+  run-local materialization, exact independent replay, 31 tests and the visual
+  notebook/live controls verified. No model or MLflow implementation is included.
 
 ## Current setup
 
@@ -555,6 +593,7 @@ and training-duration rule using development evidence.
   Kernel `what-the-cell-uv` is registered under
   `.venv`. See [README.md](README.md) for setup, manual input placement, and the
   current preparation/test reproduction commands; actual package/hardware/source
-  identities are in `data/checks/environment.json` and the two current notebook
-  execution reports. Earlier `data/setup/` and combined-notebook evidence remains
+  identities are in `data/checks/environment.json` and the work-block execution
+  reports, including `data/runs/milestone3-verified/`. Earlier `data/setup/` and
+  combined-notebook evidence remains
   historical support, not a current interface.

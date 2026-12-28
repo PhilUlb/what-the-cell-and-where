@@ -13,8 +13,7 @@ def source_paths():
         ".python-version",
         "pyproject.toml",
         "uv.lock",
-        "01_data_preparation.ipynb",
-        "02_tests.ipynb",
+        *[path.name for path in sorted(LAB_ROOT.glob("[0-9][0-9]_*.ipynb"))],
         *[
             path.relative_to(LAB_ROOT).as_posix()
             for path in sorted((LAB_ROOT / "scripts").rglob("*.py"))
