@@ -16,6 +16,8 @@ in [`archive/`](archive/) as a reference.
 - [`lab.ipynb`](lab.ipynb) is the user-facing interface: explanations, parameters,
   calls, and results. Python modules contain the implementation; currently
   [`lab_setup.py`](lab_setup.py) provides the environment and original-input checks.
+  [`lab_data.py`](lab_data.py) validates original instances, prepares grouped
+  partitions, and supplies the interactive mask viewer.
 - uv manages the project-local environment and locked dependencies.
 - Original input files remain unchanged. Input fingerprints, recorded splits,
   configuration, and seeds will identify the data and processing used by each run.
@@ -25,10 +27,12 @@ in [`archive/`](archive/) as a reference.
 Milestone 1 is complete for the supplied data: the local MPS environment and all
 606 training PNGs passed setup verification, with 73,585 annotation rows in
 `train.csv`. The stable input identity and completion evidence are recorded in
-the Lab brief and plan. Mask decoding, model training, and segmentation-quality
-evaluation follow in later milestones.
+the Lab brief and plan. Milestone 2 adds instance decoding, a grouped holdout,
+three CV folds, and interactive ground-truth inspection. Model training and
+segmentation-quality evaluation remain later work.
 See [LAB.md](LAB.md) for decisions and the six milestones, and
-[plan 001](plans/001-environment-and-data.md) for setup completion evidence.
+[plan 001](plans/001-environment-and-data.md) for setup completion evidence and
+[plan 002](plans/002-inventory-splits-and-ground-truth.md) for data preparation.
 
 ## Set up the environment
 
@@ -86,7 +90,7 @@ The required inputs for the MVP are:
 
 `test/`, `sample_submission.csv`, `train_semi_supervised/`, and
 `LIVECell_dataset_2021/` are included in the download and may remain in place.
-They are not required or consumed by the first milestone. Operating-system files
+They are not consumed by milestones 1 or 2. Operating-system files
 such as `.DS_Store` are not inputs.
 
 This unpacked layout is the canonical data layout. The checks read it in place:
@@ -107,7 +111,8 @@ After placing the data, run this from the repository root:
 uv run --locked python -c 'from lab_setup import execute_setup_notebook; execute_setup_notebook()'
 ```
 
-This executes `lab.ipynb` in cell order in a fresh project kernel. The source
+This executes the setup cells of `lab.ipynb` in order in a fresh project kernel,
+excluding the tagged milestone-2 sections. The source
 notebook is preserved, and execution evidence goes to
 `data/setup/lab.executed.ipynb`, including failure evidence when execution fails.
 Unexpected errors and missing/invalid inputs produce a nonzero exit status.
@@ -176,17 +181,129 @@ the manifest; the commands above regenerate verification evidence.
 ## Check the implementation
 
 ```sh
-uv run --locked ruff check lab_setup.py tests lab.ipynb
-uv run --locked ruff format --check lab_setup.py tests lab.ipynb
+uv run --locked ruff check lab_setup.py lab_data.py tests lab.ipynb
+uv run --locked ruff format --check lab_setup.py lab_data.py tests lab.ipynb
 uv run --locked python -m unittest discover -s tests -v
 ```
 
 The standard-library tests use explicitly synthetic temporary fixtures under
-`data/setup/validation/`. They check the input contract and preservation behavior;
-they are not an execution of the Kaggle experiment or evidence of real-data validity.
+`data/setup/validation/`, `data/inventory/validation/`, and
+`data/splits/validation/`. They check input preservation, independently specified
+RLE coordinates, overlapping/duplicate instances, grouped partitions, tamper
+detection, and viewer callbacks. They do not establish real-data validity or
+replace a live frontend check.
+
+## Reproduce inventory, partitions, and ground-truth inspection
+
+Run the complete notebook in a fresh project kernel:
+
+```sh
+uv run --locked python -c 'from lab_data import execute_data_notebook; execute_data_notebook()'
+```
+
+This verifies the unchanged original inputs, checks every RLE instance, prepares
+and verifies the saved assignments, exports representative development overlays,
+and saves `data/ground_truth/lab.executed.ipynb`. Environment/source evidence is
+saved in `data/ground_truth/environment.json`, separately from milestone-1 setup
+evidence. The source notebook remains unexecuted. Errors propagate as a nonzero
+exit status. Execution is ordinary Python/nbclient and requires no agent or LLM.
+On this Mac, native PyTorch/kernel execution may need to run outside a restrictive
+agent sandbox; no CPU fallback is used.
+
+To perform data preparation without a notebook or PyTorch/MPS operation:
+
+```sh
+uv run --locked python -c 'from lab_data import prepare_data; prepare_data()'
+```
+
+To independently verify original bytes and reload/check the saved partitions:
+
+```sh
+uv run --locked python -c 'import json; from lab_data import verify_saved_data; print(json.dumps(verify_saved_data(), indent=2, sort_keys=True))'
+```
+
+For live image selection and opacity changes, open the source notebook in a
+widget-capable editor using the project kernel, or use the included JupyterLab:
+
+```sh
+uv run --locked jupyter lab lab.ipynb
+```
+
+Run cells in order. The viewer offers development images and displays original
+and colored instance views side by side. Opacity zero preserves original pixels;
+opacity one displays full mask colors. Colors and boundaries distinguish cells;
+overlapping reference pixels display averaged colors without changing the
+underlying per-instance masks. A saved notebook cannot demonstrate live callbacks
+without an active kernel/widget frontend.
+
+The baseline defaults target 70/15/15 by **sample-group counts**, using a fixed
+test reservation first. The exact full `sample_id` is the group key, including
+all suffixes and observations across dates. Holdout stratification uses cell
+types over groups; `StratifiedGroupKFold` balances image-level cell types while
+keeping groups together. Test, baseline, and CV seeds are 20261227, 20261228, and
+20261229 respectively. There is no seed search or model-based split selection.
+Unequal group sizes produce these actual image counts:
+
+| Context | Training | Validation | Fixed test |
+| --- | ---: | ---: | ---: |
+| Baseline holdout | 411 | 98 | 97 |
+| CV fold 0 | 339 | 170 | 97 |
+| CV fold 1 | 340 | 169 | 97 |
+| CV fold 2 | 339 | 170 | 97 |
+| Later final training | 509 | 0 | 97 |
+
+The test set contains 61 groups; the development pool contains 342 groups.
+Every development group validates exactly once and trains twice in CV. The
+later final model starts from scratch on the full development pool after its
+recipe and training duration are frozen using development evidence. No fold
+checkpoint is selected as the final model. The fixed test set is reserved for
+the final evaluation and independent training reproduction.
+
+| Evidence path | Content |
+| --- | --- |
+| `data/inventory/images.csv` | Image metadata, counts, foreground and overlap diagnostics |
+| `data/inventory/instances.csv` | Original CSV row identities, mask areas, and bounding boxes |
+| `data/inventory/summary.json` | Input/inventory identity, coverage, duplicate findings, and area summaries |
+| `data/splits/<split_id>/` | Explicit CSV assignments, resolved metadata, checked invariants, and actual source snapshot |
+| `data/splits/frozen_test.json` | Protected input/group identity and exact fixed-test membership |
+| `data/ground_truth/milestone2.json` | Current protocol IDs, inventory findings, and representative example references |
+| `data/ground_truth/*.png` | Sparse/dense original-versus-mask examples for each cell type |
+| `data/ground_truth/lab.executed.ipynb` | Fresh-kernel full data-validation evidence |
+| `data/ground_truth/frontend_check.json` | Observed live image-selection/opacity checks and their scope |
+
+Each bundle uses `repeat`, `fold`, `image_id`, `group_id`, and `role` columns.
+Its content-derived ID includes original-input identity, inventory, resolved
+parameters, actual generator source/environment, and explicit membership.
+Existing different bundle contents are preserved and rejected. The source
+snapshot includes relevant uncommitted code, rather than only a Git base commit.
+Future training can load exact membership through `load_split`; preprocessing
+derivatives must inherit their original image's role.
+
+The first successful preparation establishes `data/splits/frozen_test.json`.
+Subsequent preparations preserve its bytes and reuse its exact membership.
+Incompatible input/grouping, test-fraction, or seed changes raise an error instead
+of replacing the test set. Changing the baseline validation fraction can produce
+another development assignment while retaining that same test set. A deliberate
+new test protocol requires an explicit new assignment and separately identified
+store; do not delete the established reservation to obtain favorable results.
+
+All 73,585 original instances decode with one-based **row-major** indexing.
+Independent non-square fixtures and representative real-image alignment support
+this convention; historical competition guidance was initially inconsistent.
+See the [competition discussion](https://www.kaggle.com/c/sartorius-cell-instance-segmentation/discussion/279790)
+and the preserved archived decoder. Overlapping training masks are explicitly
+allowed by the [official data description](https://www.kaggle.com/competitions/sartorius-cell-instance-segmentation/data).
+The supplied annotations contain overlap in 553 images and 115 additional
+pixel-identical instance entries across ten images. These rows remain unchanged
+and counted; no deduplication, relabeling, or alternative masks are substituted.
+They are a limitation for later interpretation/evaluation. Technical decoding
+and visual alignment do not certify every biological boundary or annotation
+completeness. Grouping by `sample_id` reduces repeated-view leakage; different
+identifiers may still share acquisition conditions and are not proven independent.
 
 ## Experiment reproduction
 
-No training experiment exists yet. The commands above verify setup only. Later
+No training experiment exists yet. The commands above reproduce setup and data
+validation/partition preparation, not model training or quality scores. Later
 milestones will add the from-scratch U-Net, local MLflow tracking, instance
 separation, held-out evaluation, and an independently repeated training run.

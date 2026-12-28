@@ -1,13 +1,15 @@
 # 002 — Inventory, splits, and interactive ground truth
 
-Status: planned; implementation is authorized after this plan is committed,
-pushed, and merged from `codex/refactor/dev` into `codex/refactor/integrate` through
-a pull request. The user confirmed a fixed
+Status: complete. Implementation, the requested `lab-review`, one improvement
+round, and affected verification are complete. The implementation is delivered
+through a separate commit/push on `codex/refactor/dev`.
+The plan was committed as `7cdc555` and merged through PR #3 into
+`codex/refactor/integrate` (merge `e882319`). The user confirmed a fixed
 test set, a baseline train/validation holdout within the development pool, and
 three-fold CV grouped by the full `sample_id`. Later final training starts from
 scratch on the entire development pool. Exact holdout proportions and seeds
-remain to be resolved. No split assignments or milestone-2 execution evidence
-exist yet.
+were resolved as implementation defaults below. Actual assignments, full
+fresh-kernel evidence, and live frontend checks now exist under `data/`.
 
 ## Goal and boundary
 
@@ -69,11 +71,14 @@ estimate. Reassess a concrete blocker before extending the package.
 - Confirmed preparation: save the baseline, three-fold CV, and full-development
   final-training assignments in the same small explicit format. Repeated random
   splits, nested CV, and fold ensembles are not selected for this package.
-- Open: exact test and baseline-validation proportions, split seeds, and the
-  concrete standard splitting algorithm. Approximately 70/15/15 over all images
-  remains a baseline proposal, not an accepted ratio. Resolve proportions and
-  balance tolerances against group feasibility before generating assignments;
-  the selected CV fold count is three, with no repeated CV assigned.
+- Implementation defaults: test and baseline validation each target 15% of all
+  sample groups, with the remaining groups for baseline training. These are
+  executing-agent choices within the assigned package, not additional user
+  decisions. Test/baseline/CV seeds are 20261227/20261228/20261229. Holdouts use
+  cell-type-stratified `train_test_split` on unique groups; CV uses image-level
+  `StratifiedGroupKFold` with intact groups. Unequal group sizes yield baseline
+  image counts 411/98/97 rather than exact 70/15/15 image proportions. Every
+  required type occurs in each nonempty role. No seed search was used.
 - Deferred: actual development-training budget, candidate configurations,
   final training-duration selection rule, and model/instance-separation settings.
   One baseline fit plus the three CV fits for one recipe means four development
@@ -194,20 +199,20 @@ contexts; the shared format does not require a general strategy framework.
 
 ## Ordered work for a later implementation assignment
 
-- [ ] **1. Reconcile prerequisites and resolve remaining split parameters.** Check actual
+- [x] **1. Reconcile prerequisites and resolve remaining split parameters.** Check actual
   files, the established input identity, and still-valid milestone-1 evidence.
   Check environment/Jupyter overrides before any dependency setup. Preserve the
   agreed protocol and resolve only the remaining proportions, seeds, and balance
   tolerances from group feasibility. Do not reopen the selected three-fold count
   or grouping rule as routine implementation choices.
-- [ ] **2. Decode and check all original instance annotations.** Verify the
+- [x] **2. Decode and check all original instance annotations.** Verify the
   source encoding convention; validate run pairs, integer values, bounds, shape,
   orientation, and nonempty instances. Preserve per-cell identities and original
   row references. Report duplicates and overlapping instance pixels explicitly;
   do not collapse overlapping annotations or silently repair/drop cells. Use
   small independently specified non-square fixtures to expose indexing and
   transpose errors, then visually check alignment on real images of each type.
-- [ ] **3. Build the focused inventory and document grouping evidence.** Summarize image
+- [x] **3. Build the focused inventory and document grouping evidence.** Summarize image
   and instance coverage by cell type and acquisition metadata, repeated sample
   observations, and annotation anomalies. Inspect size/density only where it
   informs validation or the next modelling decision. Establish the meaning of
@@ -216,7 +221,7 @@ contexts; the shared format does not require a general strategy framework.
   the accepted exact-`sample_id` grouping is used and what dependencies it may
   leave across groups. Report material counterevidence rather than silently
   changing the rule.
-- [ ] **4. Generate and persist all agreed contexts.** Split original images
+- [x] **4. Generate and persist all agreed contexts.** Split original images
   before crops/augmentation. First reserve and fingerprint the fixed test set
   with full-`sample_id` grouping; freeze its complement as the development pool.
   Then generate the baseline train/validation holdout, exactly three grouped CV
@@ -224,21 +229,21 @@ contexts; the shared format does not require a general strategy framework.
   for cell-type balance while preserving groups, and report realized image/group
   counts. Save/load all contexts through the common contract and assert identical
   test membership. Do not run training or tune using test outcomes.
-- [ ] **5. Check split invariants and replay.** Assert unique membership and
+- [x] **5. Check split invariants and replay.** Assert unique membership and
   complete eligible-image coverage within each context, disjoint roles and
   groups, correct per-type coverage, and the selected protocol's fold/repeat
   semantics. Test rejection of deliberately leaking/invalid assignments. In a
   fresh process, reload the saved assignment and reproduce its identity from
   the recorded source/configuration and sorted inputs. Do not claim independence
   beyond the documented grouping evidence.
-- [ ] **6. Add the interactive notebook viewer.** Supply image selection and an
+- [x] **6. Add the interactive notebook viewer.** Supply image selection and an
   opacity slider from 0 to 1, stable distinguishable instance colors, image/cell
   metadata, and an unmasked original view. Keep callbacks/plot construction in
   the module. Prefer development images for representative visual exploration
   after splitting; automated integrity checks may cover all inputs. Save static
   examples spanning every cell type and sparse/dense or touching-cell cases.
   Loading should remain image-local rather than caching every decoded mask.
-- [ ] **7. Verify and document the actual workflow.** Run the notebook in cell
+- [x] **7. Verify and document the actual workflow.** Run the notebook in cell
   order in a fresh project kernel and save it separately under the data root.
   Verify real image-selection and opacity updates in a notebook frontend;
   headless execution alone does not establish widget usability. Reuse the
@@ -248,7 +253,7 @@ contexts; the shared format does not require a general strategy framework.
   and document an ordinary noninteractive regeneration/check command that needs
   no agent. Record actual outputs and limitations in the owning documents.
 
-- [ ] **8. Review, improve once, and publish the implementation commit.** Apply
+- [x] **8. Review, improve once, and publish the implementation commit.** Apply
   the local `lab-review` skill to the implementation, annotation/split method,
   notebook interface, and actual reproduction evidence. Record the reviewed
   state, material findings, outcome, and limitations here. Perform one focused
@@ -324,3 +329,127 @@ Relevant primary documentation for the strategy discussion:
 These are method references, not an installed-library selection or execution
 evidence. The implementation/result review is requested after implementation;
 it has not been performed at this planning checkpoint.
+
+
+## Implementation evidence and requested review
+
+The plan commit `7cdc555` was pushed and merged into `codex/refactor/integrate`
+through [PR #3](https://github.com/PhilUlb/what-the-cell-and-where/pull/3), merge
+`e882319dd8e8e0041a80848b93f84d952a71ebcb`. Implementation continued on
+`codex/refactor/dev`; `main` and `archive/` were preserved.
+
+Initial execution checked all 606 original images and 73,585 instance rows with
+unchanged input identity. All RLE rows decode under the row-major convention.
+Overlap occurs in 553 images (571,639 pixels summed over images). There are 115
+additional pixel-identical instance entries across ten images; all are preserved
+and counted, with original CSV row references in `data/inventory/summary.json`.
+These are annotation findings, not claims of biological correctness or model
+quality. Six sparse/dense development overlays cover every cell type. Original
+Pillow/NumPy operations suffice for rendering; no plotting library was needed.
+
+Actual baseline image counts are 411 training / 98 validation / 97 fixed test,
+with group counts 281 / 61 / 61. The development pool has 509 images and 342
+sample groups. CV training/validation image counts are 339/170, 340/169, and
+339/170; every development group validates exactly once. The full-development
+final assignment has 509 training images and no validation subset. All contexts
+share test membership fingerprint
+`660345c4e6dcabf3eb0b83e806d97cd978c5438d749d654ce4eb8f5682561d10`.
+
+The full `execute_data_notebook()` command passed in a fresh project kernel,
+including real MPS execution, and wrote `data/ground_truth/lab.executed.ipynb`.
+A separate `verify_saved_data()` process passed. The source notebook is unexecuted
+and implementation-free. Live JupyterLab checks on real development images
+verified image changes and opacity 0/1 through kernel callbacks; the saved UI
+check and observations are `viewer-check.ipynb` and `frontend_check.json` under
+`data/ground_truth/`. Initial focused checks passed; the improvement-round suite
+now contains 15 standard-library tests. All data paths are ignored by Git.
+
+### lab-review assessment of the initial implementation
+
+Scope: implementation, original-input identity, all-instance decoding, grouped
+baseline/CV/final assignments, notebook/module boundary, and fresh-kernel/replay
+and real-frontend evidence. The executing agent applied the local `lab-review`
+skill; no independent agent/reviewer was used or required.
+
+Reviewed generator source identity:
+`1f72ff12a40067d45668af9028e6ac82d9c93ebb630bda9b3594e8edaa143d44`.
+Reviewed `lab_data.py` SHA-256:
+`4d1316ce27f14a7d9246240267f4a2172ef5e4bb83eba0729f733e4a082d3624`.
+Full file fingerprints and assessment are in
+`data/ground_truth/review/initial-review.json`; original source bytes remain in
+the initial split bundles' snapshots. Initial outcome: **needs revision**.
+
+| Finding | Evidence and consequence | One-round correction |
+| --- | --- | --- |
+| R1 — high: test membership was only fixed inside one preparation | A synthetic rerun with a changed seed generated a different test set in the same store. Evidence: `data/ground_truth/review/frozen-test-finding.json`. This violated the intended persistent test reservation. | Add a protected `frozen_test.json`, preserve existing membership, reject incompatible test-input/group/fraction/seed changes, and validate shared persistence/load paths against that reference. |
+| R2 — low: fixed selector width overflowed a narrow notebook panel | Observed in the live JupyterLab UI at the browser's normal viewport. Controls worked, but the selector exceeded its container. | Use responsive width with a maximum; recheck the live frontend. |
+
+One focused improvement round has applied both corrections. The new regression
+check confirms that changed test seeds/fractions fail without modifying the
+reservation while a changed development-validation fraction keeps the same test
+set. Fifteen tests and Ruff checks pass. Final fresh-kernel and responsive UI
+verification passed; outcomes and final source/split identities are below.
+Unchanged annotation evidence is reused. Review limits: qualitative sample
+alignment, no exhaustive biological annotation assessment, and no training or
+segmentation-quality evidence. No repeated review loop is assigned.
+
+
+### Improvement-round outcome and final handoff
+
+Both R1 and R2 are addressed. The protected test reference preserves the original
+97-image membership (fingerprint above) across regeneration, shared save/load
+checks, and all contexts. Changed test seeds/fractions fail without replacing the
+reference. Existing initial bundles/source snapshots remain preserved. The
+responsive selector was rechecked after restarting the live UI kernel: selector
+width 396 CSS pixels within a 484-pixel output container; image selection and
+opacity 0/1 updated the real `shsy5y` example correctly. The live evidence was
+saved. The temporary Jupyter server and its UI kernel were stopped afterward.
+
+The post-improvement full notebook passed in a fresh project kernel, and a
+separate fresh process passed `verify_saved_data()`. The setup-only notebook
+command also passed after extension, excluding milestone-2-tagged cells.
+Original milestone-1 evidence was preserved as
+`data/setup/milestone1-lab.executed.ipynb` and
+`data/setup/milestone1-environment.json` before the setup-only rerun.
+
+Final generator source identity:
+`865da71f4f68cfa30f33739d6945eefce12ea6e143b8340a06f020881f52093e`.
+Final split bundles under `data/splits/`:
+
+| Purpose | Split ID |
+| --- | --- |
+| Baseline holdout | `53213a8559de10631625bfe670637f819fccc152b6cba026d5f789b664c4f66f` |
+| Three-fold grouped CV | `6282b4561bde6b06ca59a62e5401cdc3bec88b43438253b1b9884f9f32f8d4d5` |
+| Full-development final fit | `be4623dbde42f8c6b629d49f0423c785da0d23637401d951fd2f24e5a7126207` |
+
+Verified commands, run from the Lab root with the documented project-local uv
+cache and kernel:
+
+```sh
+uv sync --locked
+uv run --locked ruff check lab_setup.py lab_data.py tests lab.ipynb
+uv run --locked ruff format --check lab_setup.py lab_data.py tests lab.ipynb
+uv run --locked python -m unittest discover -s tests -v
+uv run --locked python -c 'from lab_data import execute_data_notebook; execute_data_notebook()'
+uv run --locked python -c 'from lab_data import verify_saved_data; print(verify_saved_data())'
+uv run --locked python -c 'from lab_setup import execute_setup_notebook; execute_setup_notebook()'
+```
+
+Outcomes: locked sync, Ruff lint/format, all 15 tests, full fresh-kernel execution,
+independent saved-data replay, setup-only regression, and actual frontend checks
+passed. Native PyTorch/kernel execution was run outside the restrictive agent
+sandbox, as required by the established milestone-1 limitation. Data-only checks
+worked in the sandbox. Effective Git ignore checks cover raw inputs, inventory,
+splits, and executed evidence; no data is tracked. Source notebook cells contain
+only narrative, imports, parameters, calls, and displays, with no function/class
+definitions or stored execution output.
+
+Review outcome after the single improvement round: **suitable for milestone-2
+handoff**, with no unresolved review findings. The durable assessment and affected
+verification record is `data/ground_truth/review/improvement-outcome.json`.
+This was verification of the two corrections, not another review loop. All
+completion criteria C1–C8 are supported. Data-quality and dependence limitations
+remain explicit. No trained-model, segmentation-quality, or training-repeatability
+claim is made. The implementation is delivered through the separately authorized
+commit and push on `codex/refactor/dev`; no implementation PR/merge or milestone-3 work
+is implied.

@@ -73,6 +73,9 @@ def check_environment(output_dir=SETUP_DIR):
                 "ipykernel",
                 "jupyter-client",
                 "ruff",
+                "ipywidgets",
+                "scikit-learn",
+                "jupyterlab",
             )
         },
         "source_files": {
@@ -82,6 +85,7 @@ def check_environment(output_dir=SETUP_DIR):
                 "pyproject.toml",
                 "uv.lock",
                 "lab_setup.py",
+                "lab_data.py",
                 "lab.ipynb",
             )
         },
@@ -342,8 +346,8 @@ def verify_original_inputs(
     return status
 
 
-def execute_setup_notebook(allow_missing_inputs=False):
-    """Run the setup notebook in a fresh local kernel and preserve failure evidence."""
+def execute_setup_notebook(allow_missing_inputs=False, *, include_data=False):
+    """Run setup or full data validation in a fresh kernel, saving failure evidence."""
     import nbformat
     from jupyter_client.kernelspec import KernelSpecManager
     from nbclient import NotebookClient
@@ -362,8 +366,20 @@ def execute_setup_notebook(allow_missing_inputs=False):
     ]
     if len(parameters) != 1:
         raise ValueError("Expected one explicit setup-parameters cell.")
-    parameters[0].source = f"allow_missing_inputs = {bool(allow_missing_inputs)!r}"
-    output = SETUP_DIR / (
+    if include_data and allow_missing_inputs:
+        raise ValueError("Full data validation requires the original inputs.")
+    evidence_dir = LAB_ROOT / "data/ground_truth" if include_data else SETUP_DIR
+    parameters[0].source = (
+        f"allow_missing_inputs = {bool(allow_missing_inputs)!r}\n"
+        f"environment_output_dir = {str(evidence_dir)!r}"
+    )
+    if not include_data:
+        notebook.cells = [
+            cell
+            for cell in notebook.cells
+            if "milestone-2" not in cell.metadata.get("tags", [])
+        ]
+    output = evidence_dir / (
         "environment.executed.ipynb" if allow_missing_inputs else "lab.executed.ipynb"
     )
     output.parent.mkdir(parents=True, exist_ok=True)
