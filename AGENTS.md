@@ -34,10 +34,44 @@ or hide processing logic and mutable execution state in notebook cells. The
 notebook should be a readable front end to the Python implementation.
 Apply the same separation using appropriate modules for a user-requested language.
 
-Keep this boundary small: a notebook and one `.py` module can be sufficient.
-Public functions do not require a separate API layer, service, package, or class
-hierarchy. Add notebook dependencies with uv when actually creating or running
-the notebook; bootstrap alone does not install them or create placeholder files.
+## Notebook work blocks and Python module organization
+
+Each distinct user-facing work block has its own notebook. The current blocks
+are `01_data_preparation.ipynb` (data preparation, focused exploratory analysis,
+and splitting) and `02_tests.ipynb` (environment, implementation, and prepared-data
+checks). A notebook represents a coherent work block; individual parameter sets,
+CV folds, or repetitions do not require duplicate notebooks.
+
+Keep production Python code under the root-level `scripts/` directory, rather
+than in root-level `.py` files. Each notebook has one associated, thematically
+named public Python module in `scripts/`, containing the project functions users
+call from that notebook. Public functions for a work block stay together in that
+module. Notebook cells import those public entry points, provide parameters,
+call them, and display their results.
+
+Every public entry point must have a substantive English docstring explaining
+its purpose, parameters and defaults, return value, relevant errors and
+prerequisites, and material side effects such as files created or preserved.
+Document only behavior that actually exists; add examples where they clarify
+normal use. A one-line restatement of the function name is insufficient for a
+workflow entry point.
+
+Move project functions used only by the public modules or other implementation
+functions into `scripts/helpers/`, clustered by responsibility in meaningful
+`<topic>_helper.py` modules. Share helpers across work blocks instead of copying
+them. Keep notebook-facing workflow functions separate from these implementation
+helpers, and avoid circular imports between the two layers. Test definitions
+remain in `tests/`; the tests notebook calls its associated public module to run
+them and display actual results, rather than redefining tests in notebook cells.
+
+The exact file/folder layout may evolve when later work such as training,
+evaluation, or MLflow gives a concrete reason. The fixed principles are separate
+work-block notebooks, thematically grouped notebook-facing entry points in their
+associated scripts, useful public docstrings, and separately imported internal
+helpers. Create additional modules only for current responsibilities; do not
+create placeholder notebooks/helpers for future milestones or a generic framework.
+Add notebook dependencies with uv when actually creating or running notebooks;
+bootstrap alone does not install them or create placeholder files.
 
 ## Assignment and collaboration
 
@@ -158,6 +192,36 @@ answer as they arrive. Distinguish confirmed choices, proposed defaults, and
 unverified assumptions; keep open/deferred points visible. Recommendations are
 not user decisions. Do not reset existing findings when completing an unfinished
 brief, and do not require initialization before an already clear bounded task.
+
+### Material follow-up changes and plan addenda
+
+Record material follow-up changes to an initially implemented milestone or work
+package as numbered addenda in its owning plan. Keep the existing plan/package
+ID and use stable local addendum IDs such as A1 and A2. Preserve the initial
+implementation and reviewed checkpoints as history; do not make a later decision
+appear to have been part of the original plan. Keep current scope, criteria, and
+the living brief consistent with the accepted change and link its addendum.
+
+Judge materiality by its consequences, not the size of the code diff. An addendum
+is required for a substantive restructuring or a decision that materially changes
+the data/reference, preparation workflow, method, evaluation, reproducibility
+contract, result interpretation, or user-facing interface. A few lines removing
+duplicate annotations from derived data qualify because the reference changes;
+splitting a combined notebook and reorganizing its implementation also qualifies.
+
+Each addendum should concisely record the origin/trigger and authorization,
+the decision and rationale, previous versus new behavior, material consequences,
+and the implementation checkpoint/status. Link relevant commits and existing
+verification/evidence, including limitations; use dates when reliably available.
+Distinguish user decisions from agent choices and direct findings from inference.
+Reuse existing detailed evidence sections rather than duplicating their contents.
+
+Routine formatting, naming, local cleanup, or minor documentation/fix changes
+that have neither material subject-matter/workflow effects nor substantial code
+structure impact do not require an addendum. Do not turn the appendix into a log
+of every edit. Small fixes that do change data or conclusions still qualify.
+Record actual outcomes without implying that an addendum itself authorizes new
+execution, additional reviews, or a new work package.
 
 ## Environment and verification
 

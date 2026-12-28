@@ -56,12 +56,14 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment revises milestone 2: remove exact mask duplicates only
-  from derived data, preserve original inputs and fixed test membership, update
-  implementation/tests/docs, and explain discovery/evidence/treatment of both
-  duplicate masks and related shifted views in the preparation notebook. Continue
-  the authorized scoped review/improvement and commit/push workflow on
-  `codex/refactor/dev`; no new PR/merge or model training is assigned.
+- The present assignment formalizes the two material milestone-2 follow-ups as
+  traceable addenda in plan 002: exact deduplication of derived annotations and
+  the separate-notebook/thematic-module restructuring. Record the lasting
+  material-change threshold and addendum requirements in `AGENTS.md`, exempting
+  minor non-material edits. Commit/push the documentation on `codex/refactor/dev`,
+  then create and merge its PR into `codex/refactor/integrate`. Existing behavior,
+  data, source notebooks, and verification evidence are unchanged; no experiment
+  or further implementation is assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -91,6 +93,20 @@ of whether adjacent cells can be separated adequately.
   generalization claim. Group related observations using a justified rule.
   The ground-truth viewer must provide interactive image selection and an opacity
   slider in the notebook.
+- **Confirmed notebook/module organization:** separate current work-block
+  notebooks `01_data_preparation.ipynb` and `02_tests.ipynb`; production Python
+  under `scripts/`, with one thematic notebook-facing module per notebook and
+  substantive public docstrings. Internal functions live in thematic
+  `scripts/helpers/<topic>_helper.py` modules. Exact layout may evolve for a
+  concrete need while retaining this public/internal separation. `AGENTS.md`
+  owns the permanent rules. The current restructuring is behavior-preserving.
+- **Confirmed follow-up traceability:** material post-implementation changes
+  belong in numbered addenda of the owning plan, with their origin/authorization,
+  decision, impact, implementation checkpoint, and verification links. Materiality
+  includes reference/workflow decisions with small code diffs and substantial
+  restructuring; routine non-material edits need no addendum. Plan 002's
+  [addenda](plans/002-inventory-splits-and-ground-truth.md#addenda) record the two
+  existing changes without rewriting their original implementation/review history.
 - **Confirmed derived-annotation revision:** remove only pixel-identical masks
   within the same image, retaining the first original CSV row and mapping removed
   rows directly to that retained row. Original files and manifest stay unchanged.
@@ -372,10 +388,14 @@ reproducibility. These are scoping references, not a selected PyTorch version.
 
 ## Current checkpoint and next focus
 
-All six milestones are accepted. **Milestones 1 and 2 are complete.** Original
-inputs retain the established identity. The setup-only command still passes in a
-fresh local kernel after the notebook extension; earlier milestone-1 notebook
-and environment evidence were preserved separately under `data/setup/`.
+All six milestones are accepted. **Milestones 1 and 2 are complete.** The current
+user-facing work blocks are [01_data_preparation.ipynb](01_data_preparation.ipynb)
+and [02_tests.ipynb](02_tests.ipynb), backed by
+`scripts/data_preparation.py` and `scripts/testing.py`. Production implementations
+are grouped in thematic `scripts/helpers/*_helper.py` files; the former root
+Python files and combined notebook are superseded without forwarding shims.
+`AGENTS.md` records the fixed public/internal separation and public-docstring
+requirements. Earlier source/execution evidence remains preserved.
 
 Milestone 2 checks all 606 images and 73,585 original annotation rows. Under the
 user's subsequent derived-reference policy, 115 exact image-local duplicates
@@ -384,7 +404,7 @@ The first original CSV row is retained; `data/inventory/duplicate_instances.csv`
 maps each removed row directly to it. Original files/manifest remain unchanged.
 Partial overlaps between distinct masks remain in 553 images (553,922 pixels
 summed over images). The prior inventory/evidence is preserved under `pre-dedup/`.
-The notebook briefly explains the duplicate example and related/shifted original
+The preparation notebook briefly explains the duplicate example and related/shifted original
 views, displays an original image pair, and describes exact deduplication and
 full-`sample_id` grouping. Similarity plus shared identifiers/different dates
 supports repeated-field interpretation; precise acquisition timing remains
@@ -399,26 +419,40 @@ Every development group validates once and trains twice in CV. The persistent
 Input/source/configuration identity and exact memberships are saved under
 `data/splits/`; current bundle IDs and regeneration commands are in plan 002.
 
-The revised full notebook passed in a fresh project kernel, with executed evidence
-under `data/ground_truth/`, and a separate process verified original bytes,
-derived references/removal provenance, and saved partitions. Direct dense-mask
-comparisons verified all 115 removed/retained pairs. Raw CSV, manifest, fixed
-test reservation, and every assignment CSV are byte-identical to their prior
-state. Fifteen meaningful standard-library checks and Ruff checks pass, including
-equivalent RLE encodings, partial overlaps, image-local scope, first-row retention,
-raw preservation, and corrected viewer counts. The earlier live JupyterLab checks
-of unchanged image/opacity controls are reused. The initial local `lab-review`
-assessment found a missing
-persistent test guard and a selector-width issue; one improvement round fixed
-both and affected evidence was reverified. The reviewed state, findings, and
-limitations are recorded in [plan 002](plans/002-inventory-splits-and-ground-truth.md).
-The bounded review of the dedup revision found no further required repairs.
+Both current notebooks passed once in independent fresh project kernels: the
+preparation notebook executed five code cells in order, and the tests notebook
+executed six, including actual MPS arithmetic, Ruff lint/format, all 15 unittest
+cases, original-byte verification, and prepared-reference/provenance/split replay.
+Executed evidence is under `data/ground_truth/` and `data/checks/`. Source
+fingerprints cover both notebooks and all production/helper modules; source
+notebooks remain unexecuted and contain no implementation definitions. The parent
+independently checked the single associated project import per notebook, public
+docstrings, source/execution identities, and preservation against the baseline.
+Original CSV/manifest/frozen-reference and every assignment CSV remain
+byte-identical; inventory identity, 73,470 retained masks, and 115 removals also
+match. Current source identity is
+`a3e9ce85192cc07d940cacfadb9e928c06dc83a73fe8ccbb30650e35ba7e67ad`.
+The 115-pair dense comparisons and unchanged live UI-control evidence from the
+earlier revision remain applicable. The initial review/improvement and later
+revision assessments are distinguished in
+[plan 002](plans/002-inventory-splits-and-ground-truth.md). The current bounded
+integration assessment found no additional repair; future-milestone architecture
+was discussed in chat only.
 The original inputs, `archive/`, and `main` were preserved; all data remains
 ignored. No model or CV training, MLflow setup, or later milestone was executed.
 
-The plan was merged through [PR #3](https://github.com/PhilUlb/what-the-cell-and-where/pull/3)
-into `codex/refactor/integrate`; the verified implementation is delivered through
-the separately requested commit/push on `codex/refactor/dev`. The next possible
+The two material follow-ups are now explicitly traced as addenda A1 and A2 in
+plan 002, with origins, decisions, consequences, implementation commits, and
+existing evidence. `AGENTS.md` requires this record for future material changes
+while exempting minor non-material edits. The documentation-only traceability
+revision passed local-link/heading-anchor, historical-checkpoint, and whitespace
+checks; no source/data changes or new experiment executions were required.
+
+The completed implementation was merged through
+[PR #4](https://github.com/PhilUlb/what-the-cell-and-where/pull/4) into
+`codex/refactor/integrate`. One user-requested subagent implemented the subsequent
+structure revision; the parent owns integration and the established dev publication
+workflow. The next possible
 assignment is milestone 3. Later work must still bound aggregate training compute
 and choose the final training-duration rule using development evidence.
 
@@ -428,7 +462,8 @@ and choose the final training-duration rule using development evidence.
   complete; environment and supplied original training inputs verified.
 - [002 — Inventory, splits, and interactive ground truth](plans/002-inventory-splits-and-ground-truth.md):
   complete; original-instance validation, protected test reservation, baseline/CV/
-  final assignments, interactive viewer, and requested review/improvement verified.
+  final assignments, interactive viewer, review/improvement, and separate notebook/
+  public-module/helper organization verified.
 
 ## Current setup
 
@@ -438,5 +473,7 @@ and choose the final training-duration rule using development evidence.
   ipywidgets 8.1.9, and JupyterLab 4.7.0, locked by uv.
   Kernel `what-the-cell-uv` is registered under
   `.venv`. See [README.md](README.md) for setup, manual input placement, and the
-  verified complete setup command; actual package/hardware/source identities are saved
-  in `data/setup/environment.json` and `data/ground_truth/environment.json`.
+  current preparation/test reproduction commands; actual package/hardware/source
+  identities are in `data/checks/environment.json` and the two current notebook
+  execution reports. Earlier `data/setup/` and combined-notebook evidence remains
+  historical support, not a current interface.
