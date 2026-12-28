@@ -57,12 +57,13 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The user assigned implementation of milestone 3 under corrected plan 003,
-  including all augmentations, checks, the visual notebook, and commit/push/PR/merge
-  through `codex/refactor/dev` into `codex/refactor/integrate`. Augmentation is
-  complete before U-Net implementation, MLflow setup, or training in milestone 4.
-  The current package performs no model training and selects no first-training
-  augmentation recipe. No later milestone is assigned.
+- Milestone 3 implementation and its single review/correction are complete.
+  The user has now assigned **planning only** for milestone 4 under
+  [plan 004](plans/004-pytorch-unet-mlflow-and-training.md), emphasizing learning
+  PyTorch implementation and effective MLflow use. The initial supervision,
+  augmentation/sampling, whole-image approach, and short-run limits are confirmed
+  below. No milestone-4 implementation, setup, training, or publication is
+  authorized by this planning assignment.
 
 ### Decisions, assumptions, and open points
 
@@ -154,18 +155,21 @@ of whether adjacent cells can be separated adequately.
   first rescope's ordering without changing completed milestone-1/2 evidence.
   Milestone 3 is detailed in
   [plan 003](plans/003-data-augmentation.md); package IDs are independent of
-  milestone numbers. No milestone-4 training package plan exists yet.
+  milestone numbers. Milestone 4 is now detailed in
+  [plan 004](plans/004-pytorch-unet-mlflow-and-training.md); execution remains
+  unassigned.
 - **Confirmed augmentation scope:** provide optional horizontal/vertical flips,
   right-angle rotations, brightness, contrast, gamma, Gaussian noise, mild Gaussian
   blur, scaling, elastic deformation, and cropping. Later training configuration
   selects the operations, order, probabilities, parameter ranges, seed, and finite
-  number of generated variants. No initial training recipe is selected now.
+  number of generated variants. The initial milestone-4 selection is now recorded
+  below; milestone-3 implementation and evidence did not depend on that later choice.
 - **Confirmed augmentation storage:** regenerate the selected finite augmented
   image/mask set separately for each experiment run and retain it only in that
   run's directory under `data/`, with provenance and realized parameters. Do not
   implement a shared cache, reuse another run's augmented files, or materialize
-  the Cartesian product of possible settings/combinations. Reuse across runs and
-  the actual first-training selection are deferred. The concrete plan materializes
+  the Cartesian product of possible settings/combinations. Reuse across runs
+  remains deferred. The concrete plan materializes
   once per run; new per-epoch materialization is not an implicit requirement.
 - **Confirmed annotation/split boundary:** geometry transforms image and separate
   instance masks together, preserving source-instance identity and partial
@@ -173,12 +177,28 @@ of whether adjacent cells can be separated adequately.
   removed. Training derivatives inherit the source image/group/fold/role. Validation
   and test evaluation retain the agreed full-image reference; visualization of
   development images does not add augmented validation examples to evaluation.
-- **Still deferred:** initial training augmentation selection and strengths,
-  variants per source image/original-versus-augmented sampling, aggregate training
-  and run-storage budgets, reference method, exact instance-separation method,
-  and a concrete allowance for repeatability fixing. Resolve these in their
-  relevant future bounded assignments. Other earlier training chat proposals
-  remain proposals until milestone 4's scope is agreed.
+- **Confirmed milestone-4 starting choices:** use one foreground-logit output,
+  supervising the union of retained masks while preserving separate instances;
+  train on originals plus one fresh run-local variant per source, initially using
+  horizontal/vertical flips and mild brightness/contrast; retain original-resolution
+  whole images with explicit padding/removal. At most three short real-data fits,
+  ten training minutes each/thirty total, and 10 GiB cumulative new artifacts.
+  These limits do not authorize execution. Numeric strengths and other agent-selected
+  defaults, two planned fits plus a reserve, and a bounded preparation allowance
+  are specified in plan 004.
+- **Confirmed learning priorities:** the user already knows U-Net conceptually
+  and wants readable PyTorch architecture/training implementation and effective
+  MLflow practice. Plan 004 selects three notebooks for model construction,
+  training, and tracking. They show annotated canonical source directly, with
+  executable examples and observed tensors/artifacts. The single model-definition
+  file `scripts/unet.py` will be imported by training; notebook export is unnecessary.
+  Modules remain the sole executable implementation, and source excerpts must
+  match them. These are planned interfaces, not existing files or capabilities.
+- **Still deferred:** longer-development aggregate compute/storage budgets,
+  reference method, exact instance-separation method, final epoch/step schedule,
+  and the concrete repeatability-fixing allowance. Resolve these in their relevant
+  future bounded assignments. First-recipe efficacy and model performance remain
+  unmeasured; the starting settings are not an optimized recipe.
 
 ## Agreed milestones
 
@@ -189,8 +209,9 @@ does not authorize execution. Milestone 1 is detailed in
 [plan 001](plans/001-environment-and-data.md), and milestone 2 is complete under
 [plan 002](plans/002-inventory-splits-and-ground-truth.md), including the requested
 review and one improvement round. Milestone 3 has
-[plan 003](plans/003-data-augmentation.md). Milestones 4–7 remain coarse
-until selected for planning or execution.
+[plan 003](plans/003-data-augmentation.md). Milestone 4 is planned in
+[plan 004](plans/004-pytorch-unet-mlflow-and-training.md), with implementation and
+training explicitly unassigned. Milestones 5–7 remain coarse until selected.
 
 1. **Environment and original data available.** Complete the existing uv setup
    with the dependencies actually needed, verify Python/PyTorch/backend
@@ -228,7 +249,7 @@ until selected for planning or execution.
    42 real-data examples and exact independent replay, 32 passing tests, and
    fresh-kernel/actual live-widget evidence are recorded in that plan. The
    subsequent review's preflight finding was resolved in its single correction pass.
-4. **Minimal PyTorch U-Net training infrastructure with augmentation.** Start
+4. **Learn PyTorch and MLflow through minimal U-Net training.** Start
    only after milestone 3 is complete. Implement the from-scratch model, data
    loading, seeded training/validation, checkpoint save/load, and local MLflow
    logging. Integrate the completed augmentation API into training configuration;
@@ -238,7 +259,11 @@ until selected for planning or execution.
    a short real-data training run using augmentation, valid model outputs, a
    reloadable checkpoint, and traceable configuration, augmentation provenance,
    and training metrics. Calibrate throughput/memory including augmentation
-   preparation overhead; do not begin final overnight training.
+   preparation overhead; do not begin final overnight training. Three learning
+   notebooks expose actual model, training, and tracking source with annotations,
+   executable examples, and observed outputs. The two learning goals are completion
+   criteria alongside the technical evidence. Scope and short-run limits are in
+   [plan 004](plans/004-pytorch-unet-mlflow-and-training.md); only planning is assigned.
 5. **Instance separation and evaluation ready.** Add a simple separation method,
    checked competition-metric calculation, one inexpensive comparison method,
    and overlays of ground truth versus predicted instances. Completion evidence:
@@ -464,6 +489,17 @@ reproducibility. These are scoping references, not a selected PyTorch version.
 The revised seven-milestone roadmap is accepted. **Milestones 1–3 are complete;
 milestone 3's sole review finding was resolved in the authorized single
 correction pass.**
+
+**Milestone 4 is planned, not started.** The user accepted the four technical
+recommendations and requested a learning-oriented plan for PyTorch implementation
+and MLflow. [Plan 004](plans/004-pytorch-unet-mlflow-and-training.md) records three
+future learning notebooks, directly readable canonical code, an importable
+single-file model, the first recipe/sampling policy, bounded technical fits,
+completion checks, and stop conditions. No model/notebook implementation,
+dependency installation, MLflow setup, training, or new experiment evidence has
+been created. Implementation and training remain unassigned. The user subsequently
+authorized a documentation-only commit and push to `codex/refactor/dev`, with no PR.
+
 The current
 user-facing work blocks are [01_data_preparation.ipynb](01_data_preparation.ipynb)
 and [02_tests.ipynb](02_tests.ipynb), now joined by
