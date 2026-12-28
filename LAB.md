@@ -56,12 +56,12 @@ of whether adjacent cells can be separated adequately.
   speculative frameworks and infrastructure.
 - Use the ignored `data/` root for new inputs, run artifacts, and outputs, following
   `AGENTS.md`. Preserve existing archived files.
-- The present assignment is to commit/push the milestone-2 plan on
-  `codex/refactor/dev`, open and merge its PR into `codex/refactor/integrate`, then
-  implement and verify milestone 2 under plan 002, apply `lab-review`, perform
-  one improvement round, and commit/push the result on `codex/refactor/dev`.
-  Necessary local dependencies and data artifacts for that
-  package are authorized. Model training and later milestones are not assigned.
+- The present assignment revises milestone 2: remove exact mask duplicates only
+  from derived data, preserve original inputs and fixed test membership, update
+  implementation/tests/docs, and explain discovery/evidence/treatment of both
+  duplicate masks and related shifted views in the preparation notebook. Continue
+  the authorized scoped review/improvement and commit/push workflow on
+  `codex/refactor/dev`; no new PR/merge or model training is assigned.
 
 ### Decisions, assumptions, and open points
 
@@ -91,6 +91,13 @@ of whether adjacent cells can be separated adequately.
   generalization claim. Group related observations using a justified rule.
   The ground-truth viewer must provide interactive image selection and an opacity
   slider in the notebook.
+- **Confirmed derived-annotation revision:** remove only pixel-identical masks
+  within the same image, retaining the first original CSV row and mapping removed
+  rows directly to that retained row. Original files and manifest stay unchanged.
+  Partial overlaps and equal masks in different images remain separate. Apply
+  the same policy to derived train/validation/test references and viewer counts.
+  Explain both this exact duplication and related/shifted original views in the
+  notebook, distinguishing direct observations from acquisition-time inference.
 - **Confirmed evaluation protocol:** reserve a fixed test set using the exact
   full `sample_id` as the grouping key. Its complement is the development pool.
   Prepare one grouped train/validation holdout for a simple development baseline
@@ -105,12 +112,16 @@ of whether adjacent cells can be separated adequately.
   subset or test-based early stopping in the full-development fit. Evaluate the
   frozen final model on the fixed test set and independently repeat the final
   training under the existing reproducibility contract.
-- **Open in milestone-2 planning:** exact test and baseline-validation sizes,
-  split seeds, and the concrete splitting algorithm/balance tolerances.
-  Approximately 70/15/15 remains a proposal. Plan 002 prepares saved assignments
-  for the baseline, three CV folds, and full-development final context in one
-  small common format. Split implementation is assigned after the plan PR is
-  merged; model training remains unassigned.
+- **Resolved implementation defaults:** holdouts target 70/15/15 by sample-group
+  counts, with cell-type stratification over groups. Seeds are 20261227 for the
+  test reservation, 20261228 for the baseline, and 20261229 for three-fold
+  `StratifiedGroupKFold` over development images with intact groups. These were
+  executing-agent choices within the assigned package, not additional user
+  decisions. Actual baseline image counts are 411/98/97. A protected
+  `data/splits/frozen_test.json` preserves the established test membership and
+  rejects incompatible test-input/group/fraction/seed changes. Baseline, CV,
+  and full-development final assignments are saved and reloadable. No model
+  training is assigned or performed.
 - **Still deferred:** aggregate training resource budget and reference method;
   exact instance-separation method; a concrete allowance for repeatability fixing.
   Resolve these in their relevant future bounded assignments.
@@ -119,10 +130,10 @@ of whether adjacent cells can be separated adequately.
 
 The user accepted all six milestones below. The roadmap does not authorize
 execution. Milestone 1 is detailed in
-[plan 001](plans/001-environment-and-data.md), and milestone 2 is planned in
-[plan 002](plans/002-inventory-splits-and-ground-truth.md), with the evaluation
-protocol selected and exact split proportions still open. Milestones 3–6 remain
-coarse until selected for planning or execution.
+[plan 001](plans/001-environment-and-data.md), and milestone 2 is complete under
+[plan 002](plans/002-inventory-splits-and-ground-truth.md), including the requested
+review and one improvement round. Milestones 3–6 remain coarse until selected for
+planning or execution.
 
 1. **Environment and original data available.** Complete the existing uv setup
    with the dependencies actually needed, verify Python/PyTorch/backend
@@ -231,8 +242,8 @@ Proposed acceptance evidence and evaluation protocol, pending agreement:
   pool, save one baseline train/validation holdout and three-fold CV. All images
   sharing the exact full `sample_id` stay together in the initial reservation
   and every baseline/CV context. Split before cropping or augmentation; all
-  derivatives inherit their original image's role. Exact holdout proportions
-  remain open. This grouping reduces a known dependence risk; it does not prove
+  derivatives inherit their original image's role. The resolved implementation
+  defaults are recorded above. This grouping reduces a known dependence risk; it does not prove
   complete independence between distinct sample identifiers.
 - **Confirmed selection and final fit:** use holdout/CV validation results to
   select the recipe, development checkpoints, training duration, and instance
@@ -247,8 +258,9 @@ Proposed acceptance evidence and evaluation protocol, pending agreement:
   above its threshold. Verify matching, merged/split predictions, and empty-mask
   edge cases against the specified metric during implementation; do not assume a
   generic AP implementation has identical semantics.
-- Evaluate reconstructed full images at their original geometry against original
-  annotations. Report the primary metric overall and by cell type, with image
+- Evaluate reconstructed full images at their original geometry against the
+  original-derived, exact-deduplicated reference. Preserve its annotation-policy
+  identity and removal provenance. Report the primary metric overall and by cell type, with image
   counts and supplementary missed/extra-cell counts at a stated matching
   threshold. Use representative and poor-case overlays to expose merged and
   split cells rather than selecting only attractive examples.
@@ -354,62 +366,77 @@ reproducibility. These are scoping references, not a selected PyTorch version.
   A separate fresh verification preserved the established manifest unchanged.
   Locally generated checksums identify these received bytes; no independent
   published-source checksum was verified. Synthetic input-contract checks remain
-  separate supporting evidence. No detailed dataset inventory, RLE decoding,
-  segmentation experiment, model-quality assessment, or training repetition has
-  been performed.
+  separate supporting evidence. Milestone-2 inventory/decoding and partition
+  evidence is recorded below. No segmentation experiment, model-quality
+  assessment, or training repetition has been performed.
 
 ## Current checkpoint and next focus
 
-Guided initialization is complete enough to select a bounded next assignment.
-The Lab purpose, MVP instance outputs, module/notebook boundary, uv/PyTorch/local
-MLflow direction, unchanged original annotations, local hardware, wall-time
-limits, and practical reproducibility contract are recorded. Limited model quality
-and an unresolved numerical repeatability miss after bounded fixing are acceptable
-outcomes when reported faithfully. The detailed evaluation design above remains
-a proposal to refine against the actual data.
+All six milestones are accepted. **Milestones 1 and 2 are complete.** Original
+inputs retain the established identity. The setup-only command still passes in a
+fresh local kernel after the notebook extension; earlier milestone-1 notebook
+and environment evidence were preserved separately under `data/setup/`.
 
-All six milestones are accepted. **Milestone 1 is complete.** The README now
-describes the cell-instance-segmentation project, initialization, and the exact
-canonical unpacked input layout. It explicitly documents complete and data-only
-verification commands that run without an LLM or agent. The strict setup command passed with real data
-in a fresh local kernel; the established input manifest also passed verification
-in a separate fresh process without modification. Originals and additional Kaggle
-collections stayed in place. Ruff checks pass; unchanged implementation code
-reuses the seven successful synthetic contract checks. See
-[plan 001](plans/001-environment-and-data.md) for all completion criteria, commands,
-evidence paths, and the native-PyTorch sandbox limitation.
+Milestone 2 checks all 606 images and 73,585 original annotation rows. Under the
+user's subsequent derived-reference policy, 115 exact image-local duplicates
+across ten images are removed from derived data, leaving 73,470 unique instances.
+The first original CSV row is retained; `data/inventory/duplicate_instances.csv`
+maps each removed row directly to it. Original files/manifest remain unchanged.
+Partial overlaps between distinct masks remain in 553 images (553,922 pixels
+summed over images). The prior inventory/evidence is preserved under `pre-dedup/`.
+The notebook briefly explains the duplicate example and related/shifted original
+views, displays an original image pair, and describes exact deduplication and
+full-`sample_id` grouping. Similarity plus shared identifiers/different dates
+supports repeated-field interpretation; precise acquisition timing remains
+unverified. Neither finding establishes biological annotation completeness.
 
-Milestone-2 planning is recorded in
-[plan 002](plans/002-inventory-splits-and-ground-truth.md). The user confirmed the
-within-acquisition target, interactive image/opacity controls, exact full-
-`sample_id` grouping, fixed test membership, a simple development holdout baseline
-plus three-fold grouped CV, and later final training from scratch on the entire
-development pool. Milestone 2 prepares and verifies those assignments in one
-shared format, alongside inventory, original-instance decoding, and the viewer.
-Exact test/validation proportions and seeds remain open; approximately 70/15/15
-is only a proposal. Later work must bound aggregate training compute and choose
-the frozen final training-duration rule using development evidence. No
-implementation, new annotation checks, saved splits, dependencies, or training
-outputs were produced by this plan revision. The user subsequently authorized
-plan commit/push/PR/merge followed by milestone-2 implementation, a `lab-review`
-assessment and one improvement round, then a separate implementation commit/push.
-Execute that sequence without starting later milestones.
+Saved baseline membership is 411 training / 98 validation / 97 fixed test images.
+The 509-image, 342-group development pool supplies three CV folds (training/
+validation: 339/170, 340/169, 339/170) and the later full-development final fit.
+Every development group validates once and trains twice in CV. The persistent
+97-image, 61-group test reservation has membership identity
+`660345c4e6dcabf3eb0b83e806d97cd978c5438d749d654ce4eb8f5682561d10`.
+Input/source/configuration identity and exact memberships are saved under
+`data/splits/`; current bundle IDs and regeneration commands are in plan 002.
+
+The revised full notebook passed in a fresh project kernel, with executed evidence
+under `data/ground_truth/`, and a separate process verified original bytes,
+derived references/removal provenance, and saved partitions. Direct dense-mask
+comparisons verified all 115 removed/retained pairs. Raw CSV, manifest, fixed
+test reservation, and every assignment CSV are byte-identical to their prior
+state. Fifteen meaningful standard-library checks and Ruff checks pass, including
+equivalent RLE encodings, partial overlaps, image-local scope, first-row retention,
+raw preservation, and corrected viewer counts. The earlier live JupyterLab checks
+of unchanged image/opacity controls are reused. The initial local `lab-review`
+assessment found a missing
+persistent test guard and a selector-width issue; one improvement round fixed
+both and affected evidence was reverified. The reviewed state, findings, and
+limitations are recorded in [plan 002](plans/002-inventory-splits-and-ground-truth.md).
+The bounded review of the dedup revision found no further required repairs.
+The original inputs, `archive/`, and `main` were preserved; all data remains
+ignored. No model or CV training, MLflow setup, or later milestone was executed.
+
+The plan was merged through [PR #3](https://github.com/PhilUlb/what-the-cell-and-where/pull/3)
+into `codex/refactor/integrate`; the verified implementation is delivered through
+the separately requested commit/push on `codex/refactor/dev`. The next possible
+assignment is milestone 3. Later work must still bound aggregate training compute
+and choose the final training-duration rule using development evidence.
 
 ## Work-package links
 
 - [001 — Environment and original data](plans/001-environment-and-data.md):
   complete; environment and supplied original training inputs verified.
 - [002 — Inventory, splits, and interactive ground truth](plans/002-inventory-splits-and-ground-truth.md):
-  planned; fixed test, baseline holdout, three-fold grouped CV, and final refit
-  preparation selected; exact proportions/seeds open, implementation assigned
-  after the plan PR merge.
+  complete; original-instance validation, protected test reservation, baseline/CV/
+  final assignments, interactive viewer, and requested review/improvement verified.
 
 ## Current setup
 
 - Installed skills: `lab-initialize`, `lab-plan`, `lab-work`, `lab-review`, and
   `lab-lessons-learned`, under `.agents/skills/`.
-- Python 3.14.10, PyTorch 2.16.0, NumPy 2.5.5, and Pillow 13.0.0, with notebook
-  execution tools locked by uv. Kernel `what-the-cell-uv` is registered under
+- Python 3.14.10, PyTorch 2.16.0, NumPy 2.5.5, Pillow 13.0.0, scikit-learn 1.10.0,
+  ipywidgets 8.1.9, and JupyterLab 4.7.0, locked by uv.
+  Kernel `what-the-cell-uv` is registered under
   `.venv`. See [README.md](README.md) for setup, manual input placement, and the
   verified complete setup command; actual package/hardware/source identities are saved
-  in `data/setup/environment.json`.
+  in `data/setup/environment.json` and `data/ground_truth/environment.json`.
